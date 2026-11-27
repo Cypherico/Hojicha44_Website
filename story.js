@@ -113,7 +113,7 @@ let visible=-1,scheduled=false;const stage=$('stage'),envs=[...document.querySel
 function showCopy(i){if(visible===i)return;visible=i;const s=scenes[i];$('headline').className='headline '+s.kind;stage.classList.toggle('end',s.kind==='end');for(const [id,k] of [['eyebrow','eyebrow'],['title','title'],['subtitle','sub']]){$(id).textContent=s[k];$(id).style.display=s[k]?'':'none'}if(s.layer!==undefined)setLayer(s.layer);calloutKind=s.kind;if(!viewerLive){$('fallback').src='assets/'+(s.explode?'exploded-bright.webp':s.layer!==undefined?'top-bright.webp':s.finish==='dark'?'hero-dark.webp':'hero-bright.webp')}}
 // Scroll travel in viewport units: deliberate plateaus, followed by a C2-continuous transition.
 const holds=[.42,.65,.54,.44,.44,.38,.38,.38,.38,.54,.42,.42,.42,.54,.45],moves=[1,1.50,1.24,.90,.90,.38,.38,.38,1.08,1.12,.84,.84,.94,1.06];
-const travelScale=1.24;
+const travelScale=1.24*3.5; // 3.5 times the V2.22 native scroll distance
 const spans=holds.map((v,i)=>v+(moves[i]||0)),total=spans.reduce((a,b)=>a+b,0);let cum=0;const stops=spans.map((v,i)=>{const x=cum;cum+=v;return x});
 [...$('track').children].forEach((el,i)=>el.style.height=`${(spans[i]+(i===spans.length-1?1:0))*100*travelScale-(i===spans.length-1?(travelScale-1)*100:0)}svh`);
 window.cyphericoScrollStops=stops.map((v,i)=>(v+holds[i]*.5)/total);
@@ -197,7 +197,13 @@ let previousStoryFrame='',fixedFlight=null;
 const flightWrap=$('modelWrap'),arrivalWash=$('arrivalWash');let washProgress=0;
 // Translate a static full-width feathered colour field; no moving radial bloom.
 function arrivalCue(n,raw,w,h){
- const active=n===1&&!reduced;washProgress=active?smooth(raw/.90):0;
+ const active=n===1&&!reduced;
+ // Use un-clamped chapter time, including the statement hold. The colour field
+ // starts before the model moves and follows its own cosine ramp to full coverage.
+ const p=clamp(presentationY/Math.max(1,$('track').offsetHeight-stage.offsetHeight))*total;
+ const phase=(p-stops[1]-holds[1])/moves[1];
+ const u=clamp((phase+.30)/1.04);
+ washProgress=active?.5-.5*Math.cos(Math.PI*u):0;
  setStyle(arrivalWash,'opacity',active&&washProgress>0?1:0);
  if(active)setStyle(arrivalWash,'transform',`translate3d(0,${(1-washProgress)*100}%,0)`);
 }
@@ -216,9 +222,8 @@ function flightComposite(raw,w,h,baseY){
  renderRequest('hold');
 }
 
-function update(){scheduled=false;const viewportW=stage.clientWidth,viewportH=stage.clientHeight;let [n,t,raw]=scrollMoment();if(reduced){t=t<.5?0:1;raw=t}const cue=$('scrollcue');const cueOpacity=String(1-smooth(scrollY/70));if(cue.style.opacity!==cueOpacity)cue.style.opacity=cueOpacity;const storyFrame=[n,raw,innerWidth,innerHeight,devicePixelRatio||1,viewerLive].join('|');if(storyFrame===previousStoryFrame)return;previousStoryFrame=storyFrame;const introOut=n===0,introIn=n===1;
+function update(){scheduled=false;const viewportW=stage.clientWidth,viewportH=stage.clientHeight;let [n,t,raw]=scrollMoment();if(reduced){t=t<.5?0:1;raw=t}const cue=$('scrollcue');const cueOpacity=String(1-smooth(scrollY/70));if(cue.style.opacity!==cueOpacity)cue.style.opacity=cueOpacity;arrivalCue(n,raw,viewportW,viewportH);const storyFrame=[n,raw,innerWidth,innerHeight,devicePixelRatio||1,viewerLive].join('|');if(storyFrame===previousStoryFrame)return;previousStoryFrame=storyFrame;const introOut=n===0,introIn=n===1;
 const fixedKey=[innerWidth,innerHeight,devicePixelRatio||1,viewerLive].join('|');
-arrivalCue(n,raw,viewportW,viewportH);
 const fixedNow=introIn&&!reduced&&raw<=.55;
 if(fixedNow&&fixedFlight&&fixedFlight.key===fixedKey){flightComposite(raw,fixedFlight.w,fixedFlight.h,fixedFlight.baseY);return}
 fixedFlight=null;flightWrap.classList.toggle('intro-flight',introIn&&!reduced&&raw<.99);if(introIn&&!reduced)t=ease((raw-.59)/.41);const a=scenes[n],b=scenes[n+1],i=introOut&&raw<1?n:t<.5?n:n+1,s=scenes[i];showCopy(i);const fade=reduced?1:1-.91*Math.sin(Math.PI*t)**4;$('headline').style.opacity=fade;for(const k of ['az','el','space','explode','zoom'])state[k]=mix(a[k],b[k],t);state.focus=mix(a.focus||0,b.focus||0,t);state.xray=a.kind==='sound'?(reduced?1-t:1-ease(raw/.78)):b.kind==='sound'?(introIn?smooth((raw-.72)/.28):smooth((t-.17)/.78)):0;const mobile=innerWidth<701;const isAnnot=x=>['sound','assembly'].includes(x.kind),amount=kind=>(a.kind===kind?1-t:0)+(b.kind===kind?t:0),annot=(isAnnot(a)?1-t:0)+(isAnnot(b)?t:0);const soundToDesk=a.kind==='sound'&&b.kind==='wired',deskBlend=t;state.cacheAcoustic=false;state.desk=soundToDesk?deskBlend:amount('wired')+amount('wireless');state.wireless=amount('wireless');state.unwind=a.kind==='wired'&&b.kind==='wireless'?t:b.kind==='wired'?0:1;state.wireAlpha=b.kind==='wired'?smooth((t-.84)/.16):a.kind==='wired'?1:0;state.stack=mobile?amount('layer'):0;if(mobile){const layerAmount=amount('layer');state.zoom*=mix(mix(.91,1,layerAmount),.84,annot)*mix(1,1.18,state.desk);}// Flight is a reversible, local accent in the introductory transition only.
