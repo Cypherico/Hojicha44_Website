@@ -1,4 +1,4 @@
-CYPHERICO / HOJICHA44 — REAL-TIME RENDERER
+CYPHERICO / HOJICHA44 — ELASTIC SCROLL EDITION
 
 Extract all files into one directory, then open index.html in a modern browser.
 No install, build, server or CDN is required for the 3D animation. GitHub commit fetching and the email form need a network connection / configured hosting.
@@ -10,7 +10,11 @@ Rendering
 - Gasket view uses gradual opacity, spatial taper and proportional camera zoom. The case foam is a concept insert, not finalized CAD.
 - For debugging: in browser developer tools, enter cyphericoRenderStats to see backend, draw groups and the latest frame's CPU-side duration. GPU timing is not measured by that field.
 
-Testing: headless Chromium, WebGL explicitly disabled, 1440x900 viewport, four-second scripted page scroll, measured requestAnimationFrame callback cadence (not unique rendered model frames): original scroll 18.25/s, Studio 2.75/s, this version 35.5/s. These are single local measurements; not a real-device 60 FPS guarantee. WebGL2 context creation is blocked in the test environment, so the hardware path has not been visually or performance verified. Mobile layout was also checked in the CPU fallback.
+Scroll pacing: weighted native-scroll timeline with longer holds on the hero, acoustic cutaway, each keymap, assembly, finishes and open source. C2-continuous easing between holds; no scroll interception, momentum simulation, motion blur or image blending.
+Key legends: cached ink glyphs projected in strips over the measured concave/tilted keycap crown, with a multiply blend. They are a surface-projected overlay, not baked 3D textures. Original firmware data retained. Gasket pad contact surfaces have a 0.05 mm visual clearance per face; source CAD is unchanged. The normal loading sequence shows no static image; an emergency fallback is shown only if both renderer paths fail.
+Lighting: directional contrast and a broad studio intensity gradient, without adding a live shadow pass. CPU renderer performs an extra higher-resolution still redraw after scrolling stops (230 ms), not while moving.
+
+Testing: headless Chromium with WebGL disabled, 1440x900 and 390x844 viewports. Four-second scripted continuous scroll measured 35.25 and 51.75 animation callbacks/s respectively (55 and 91 actual rendering calls across the four seconds, including intentionally stationary holds). Desktop and mobile scene screenshots visually checked. These local results are not actual-device frame-rate guarantees; hardware WebGL remains unverified.
 
 Signup: deploy the extracted directory to Netlify, enable Forms detection and redeploy. The static form is declared in signup-form.html. Local preview does not collect email addresses. Configure subscriber handling and privacy disclosure before public launch.
 
