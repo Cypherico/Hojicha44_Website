@@ -15,3 +15,5 @@ V2.4: Added text-only design statement between hero and gasket mount. No first-e
 V2.5: Checked 9 opening transition positions and reverse return at 1440x900 and 390x844 using Chromium with embedded local assets and WebAssembly rendering. No page errors. Statement enters at native scroll displacement; the assembled keyboard rises in front before the statement fades and the acoustic focus and labels resolve. Continuous FPS and hardware WebGL not measured.
 
 V2.6: mirrored 41-degree wing entrance, local optical diffusion and typographic shear. Existing scenes preserved. Desktop 1440x900 and phone 390x844 intro checkpoints and reverse scroll tested in CPU browser renderer; GPU and continuous FPS not benchmarked.
+
+V2.7: Single right-half entrance, same half as acoustic cutaway. Camera yaw/elevation and a reversible screen-space roll create a side-facing pose; the type-only SVG displacement filter is active only during the introductory passage and disabled for reduced motion. Nine sampled intro positions and reverse return checked at 1440x900 and 390x844 using Chromium/WASM, no page errors. Continuous FPS and hardware WebGL not measured. Other chapters unchanged.
