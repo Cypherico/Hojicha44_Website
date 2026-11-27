@@ -1,6 +1,6 @@
 const $=id=>document.getElementById(id),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;let renderRequest=()=>{},viewerLive=false;
 const state={az:-.4,el:.72,space:36,explode:0,zoom:1.14,spin:false,focus:0,stack:0,finish:'cream',materials:{},light:[1,1,1]};
-const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255),mix=(a,b,t)=>a+(b-a)*t,clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x)},blend=(a,b,t)=>a.map((x,i)=>mix(x,b[i],t)),hex=a=>'#'+a.map(x=>Math.round(clamp(x)*255).toString(16).padStart(2,'0')).join('');
+const rgbCache=new Map(),rgb=h=>{if(!rgbCache.has(h))rgbCache.set(h,[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255));return rgbCache.get(h)},mix=(a,b,t)=>a+(b-a)*t,clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x)},blend=(a,b,t)=>a.map((x,i)=>mix(x,b[i],t)),hex=a=>'#'+a.map(x=>Math.round(clamp(x)*255).toString(16).padStart(2,'0')).join('');
 const finishes={cream:['#a8a9a2','#e1dccf','#d3d6d5'],dark:['#363e3b','#555c56','#b6aa87'],sage:['#70846d','#d1ddc2','#a7b39a'],tea:['#9a7660','#e9d8bc','#bd9d72']};
 const scenes=[
 {kind:'hero',eyebrow:'Open by design.',title:'Hojicha44',sub:'Gasket-mounted. Tuned for sound.',env:0,az:-.40,el:.56,space:34,zoom:1.16,explode:0,finish:'cream',light:[1.02,1.01,.98],top:38,bottom:12},
@@ -31,21 +31,43 @@ function setLayer(i){layerNow=i}
 function legendMetrics(raw){const label=displayLabel(raw),mobile=innerWidth<701,cacheKey=label+'|'+mobile;if(inkCache.has(cacheKey))return inkCache.get(cacheKey);const ctx=legendCtx;const family='"Helvetica Neue", Arial, sans-serif';let size=100;ctx.font=`400 ${size}px ${family}`;let m=ctx.measureText(label);const maxWidth=mobile?9.5:8.4,idealSize=mobile?4.6:3.85,scale=Math.min(idealSize/100,maxWidth/Math.max(1,m.actualBoundingBoxLeft+m.actualBoundingBoxRight));const result={label,font:`400 ${size}px ${family}`,scale,x:(m.actualBoundingBoxLeft-m.actualBoundingBoxRight)/2,y:(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2};inkCache.set(cacheKey,result);return result}
 function printLegends(s,w,h,pr){if(layerNow<0||Number(legendRoot.style.opacity)<.001)return;const d=Math.min(3,Math.max(2,devicePixelRatio||1)),W=Math.round(w*d),H=Math.round(h*d);if(legendCanvas.width!==W||legendCanvas.height!==H){legendCanvas.width=W;legendCanvas.height=H}const ctx=legendCtx;ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,w,h);ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.fillStyle='#344137';ctx.globalAlpha=.94;for(const o of legendObjects){const [name,half,mat,x,y,z,angle,offset,key]=o;const raw=layers[layerNow][half===0?'l':'r'][key];if(!raw||raw.trim()==='·')continue;const ink=legendMetrics(raw.trim()),c=Math.cos(angle),sn=Math.sin(angle);const point=(u,v)=>pr.point(x+c*u-sn*v,y+sn*u+c*v,z+crownZ(u,v)+.025,half,offset);const v=-.55,O=point(0,v),A=point(1,v),B=point(0,v-1),k=d*ink.scale;ctx.setTransform((A[0]-O[0])*k,(A[1]-O[1])*k,(B[0]-O[0])*k,(B[1]-O[1])*k,O[0]*d,O[1]*d);ctx.font=ink.font;ctx.fillText(ink.label,ink.x,ink.y)}ctx.globalAlpha=1;ctx.setTransform(d,0,0,d,0,0)}
 function halfOffset(s,half){const stack=s.stack||0,desk=s.desk||0,wireless=s.wireless||0;return [mix((half===0?-1:1)*s.space*.5,half===0?84.5:-84.5,stack),mix(desk*(half===0?-3-4*wireless:6+4*wireless),half===0?70:-70,stack)]}
-function halfPose(s,half){const [x,y]=halfOffset(s,half),pivot=half===0?73:219.5,angle=(s.desk||0)*(half===0?-.09:.13)+(s.wireless||0)*(half===0?-.13:.12),c=Math.cos(angle),sn=Math.sin(angle);return {x,y,pivot,c,sn}}
+function layoutHalfPose(s,half){const [x,y]=halfOffset(s,half),pivot=half===0?73:219.5,angle=(s.desk||0)*(half===0?-.09:.13)+(s.wireless||0)*(half===0?-.13:.12),c=Math.cos(angle),sn=Math.sin(angle);return {x,y,pivot,c,sn}}
 function poseXY(s,half,x,y){const p=halfPose(s,half);return [p.pivot+(x-p.pivot)*p.c-y*p.sn+p.x,(x-p.pivot)*p.sn+y*p.c+p.y]}
 function layoutCamera(s,w,h){const fullW=w;w=w*(1-(s.openCrop||0));const ex=s.explode/100,focus=s.solo?1:(s.focus||0),extra=(s.extraTop||0),top=(s.frameTop||0)*h,bottom=(s.frameBottom||0)*h,effectiveH=Math.max(1,h-top-bottom-extra),aspect=w/effectiveH,span=(405+s.space*.62+ex*37)/s.zoom,sy=Math.max(span/aspect,175+ex*155);const mobile=innerWidth<701,closeY=Math.max(mobile?91:78,(mobile?178:238)/aspect)*(1+.36*(s.wing||0));const baseY=mix(sy,Math.max(184/aspect,288),s.stack||0),yy=baseY*Math.pow(closeY/baseY,focus),xx=yy*aspect,pan=1-Math.pow(1-focus,1.35);const center=[mix(145.75,231+s.space*.5-11.5*(s.wing||0),pan),mix(1,-3.4,pan),mix(5+ex*45,.1,focus)];if(top+bottom+extra>0){const a=s.az,e=s.el,d=(top-bottom+extra)*.5*xx/w;center[0]-=Math.sin(a)*Math.sin(e)*d;center[1]+=Math.cos(a)*Math.sin(e)*d;center[2]+=Math.cos(e)*d}const shift=(fullW-w)*.5*xx/w;if(shift){center[0]+=Math.cos(s.az)*shift;center[1]+=Math.sin(s.az)*shift}return {sx:xx*fullW/w,sy:yy*h/effectiveH,center}}
-// The closing shot interpolates the finished screen-space framing, not the
-// responsive layout inputs. Releasing the open-source sidebar otherwise creates
-// a temporary zoom-in before the final, shorter model viewport takes effect.
+// Resolve the actual held composition before interpolating it. Responsive insets,
+// stack layout and desk framing are constraints at the endpoints, not waypoints.
+let endpointViewport='',endpointCache=[];
+function sceneEndpoint(index,w,h){
+ const key=w+'|'+h+'|'+(innerWidth<701);if(endpointViewport!==key){endpointViewport=key;endpointCache=[]}
+ if(endpointCache[index])return endpointCache[index];
+ const scene=scenes[index],mobile=innerWidth<701,desk=+(scene.kind==='wired'||scene.kind==='wireless'),wireless=+(scene.kind==='wireless'),layer=+(scene.kind==='layer'),annot=+(scene.kind==='sound'||scene.kind==='assembly'),open=+(scene.kind==='open');
+ const frameTop=scene.top+(mobile?3-desk*4:0),frameBottom=scene.bottom+(mobile?3+open*23+desk*8:0);
+ const pose={...scene,focus:scene.focus||0,stack:mobile?layer:0,desk,wireless,wing:0,solo:0,extraTop:frameTop*desk*h/100,openCrop:mobile?0:open*.37,frameTop:frameTop*(1-desk)/100,frameBottom:frameBottom/100,zoom:scene.zoom*(mobile?mix(mix(.91,1,layer),.84,annot)*mix(1,1.18,desk):1)};
+ const c=layoutCamera(pose,w,h),scale=w/c.sx;
+ const halves=[layoutHalfPose(pose,0),layoutHalfPose(pose,1)];
+ return endpointCache[index]={c,scale,halves,az:scene.az,el:scene.el};
+}
+// The sound chapter follows the right half; all other chapters follow the shared
+// board midpoint. Interpolate projected position, scale and depth in view space.
+function directAnchor(endpoint,solo){const p=endpoint.halves[1];return solo?[p.pivot+p.x,p.y,5]:[145.75,1,5]}
+function cameraCoordinates(endpoint,anchor){const {c,scale,az,el}=endpoint,ca=Math.cos(az),sa=Math.sin(az),se=Math.sin(el),ce=Math.cos(el),dx=anchor[0]-c.center[0],dy=anchor[1]-c.center[1],dz=anchor[2]-c.center[2];return [(ca*dx+sa*dy)*scale,-(-sa*se*dx+ca*se*dy+ce*dz)*scale,sa*ce*dx-ca*ce*dy+se*dz]}
+let directCameraMemo=null;
 function camera(s,w,h){
- if(s.closingT==null)return layoutCamera(s,w,h);
- const t=s.closingT,mobile=innerWidth<701;
- const endpoint=(scene,open)=>{const pose={...scene,zoom:scene.zoom*(mobile?.91:1),focus:0,stack:0,desk:0,wing:0,solo:0,extraTop:0,openCrop:mobile?0:open*.37,frameTop:(scene.top+(mobile?3:0))/100,frameBottom:(scene.bottom+(mobile?3+open*23:0))/100};const c=layoutCamera(pose,w,h),scale=w/c.sx,a=scene.az,e=scene.el,ca=Math.cos(a),sa=Math.sin(a),se=Math.sin(e),ce=Math.cos(e),d=c.center.map((v,i)=>v-[145.75,1,5][i]);return {scale,x:-(ca*d[0]+sa*d[1])*scale,y:(-sa*se*d[0]+ca*se*d[1]+ce*d[2])*scale,center:c.center,sx:c.sx,sy:c.sy}};
- const A=endpoint(scenes[13],1),B=endpoint(scenes[14],0);
- // Preserve the exact endpoints and interpolate the projected pivot and scale.
+ if(s.directSegment==null)return layoutCamera(s,w,h); // original hero and flying entrance
+ const n=s.directSegment,t=s.directT,key=[n,t,w,h,innerWidth<701].join('|');
+ if(directCameraMemo?.key===key)return directCameraMemo.value;
+ const A=sceneEndpoint(n,w,h),B=sceneEndpoint(n+1,w,h);let value;
+ if(t<=0)value=A.c;else if(t>=1)value=B.c;else{
+  const solo=n===2,anchorA=directAnchor(A,solo),anchorB=directAnchor(B,solo),anchor=blend(anchorA,anchorB,t),a=cameraCoordinates(A,anchorA),b=cameraCoordinates(B,anchorB),scale=mix(A.scale,B.scale,t),[x,y,z]=blend(a,b,t),ca=Math.cos(s.az),sa=Math.sin(s.az),se=Math.sin(s.el),ce=Math.cos(s.el),dx=x/scale,dy=-y/scale;
+  value={sx:w/scale,sy:h/scale,center:[anchor[0]-ca*dx+sa*se*dy-sa*ce*z,anchor[1]-sa*dx-ca*se*dy+ca*ce*z,anchor[2]-ce*dy-se*z]};
+ }
+ directCameraMemo={key,value};return value;
+}
+function halfPose(s,half){
+ if(s.directSegment==null)return layoutHalfPose(s,half);
+ const w=s.directW,h=s.directH,A=sceneEndpoint(s.directSegment,w,h).halves[half],B=sceneEndpoint(s.directSegment+1,w,h).halves[half],t=s.directT;
  if(t<=0)return A;if(t>=1)return B;
- const scale=mix(A.scale,B.scale,t),x=mix(A.x,B.x,t),y=mix(A.y,B.y,t),ca=Math.cos(s.az),sa=Math.sin(s.az),se=Math.sin(s.el),ce=Math.cos(s.el),dx=-x/scale,dy=y/scale;
- return {sx:w/scale,sy:h/scale,center:[145.75+ca*dx-sa*se*dy,1+sa*dx+ca*se*dy,5+ce*dy]};
+ const angle=mix(Math.atan2(A.sn,A.c),Math.atan2(B.sn,B.c),t);return {x:mix(A.x,B.x,t),y:mix(A.y,B.y,t),pivot:A.pivot,c:Math.cos(angle),sn:Math.sin(angle)};
 }
 // Exaggerated spacing in the explanatory cutaway only; manufacturing geometry is unchanged.
 function acousticLift(mat,off,focus){const a=smooth((focus-.55)/.45);return a*(mat==='gasket'?(off===58?.025:-.025):0)}
@@ -82,7 +104,8 @@ function drawDesk(s,w,h,pr){if((s.desk||0)<.002){if(desk.style.display!=='none')
 
 }
 function projectGroundShadow(s,w,h,pr,half,prefix,z){const x=half===0?-50:119,y=-91;const o=pr.point(x,y,z,half),a=pr.point(x+1,y,z,half),b=pr.point(x,y+1,z,half);$(prefix+half).setAttribute('transform',`matrix(${a[0]-o[0]} ${a[1]-o[1]} ${b[0]-o[0]} ${b[1]-o[1]} ${o[0]} ${o[1]})`)}
-function projectLegends(s,w,h){if(!w||!h)return;const pr=projection(s,w,h);const sh=$('studio-shadows');sh.setAttribute('viewBox',`0 0 ${w} ${h}`);const sha=(1-s.desk)*(1-s.focus)*(1-s.explode/100)*(1-s.stack)*.8*(s.solo?0:1)*(1-.66*(s.wing||0));sh.style.opacity=sha;if(sha>.001)for(let half=0;half<2;half++)projectGroundShadow(s,w,h,pr,half,'studio-shadow-',-6.7);drawDesk(s,w,h,pr);printLegends(s,w,h,pr);projectCallouts(s,w,h,pr)}
+let overlayProjectionKey='',overlayLegendKey='',overlayCalloutKey='';
+function projectLegends(s,w,h){if(!w||!h)return;const cam=camera(s,w,h),L=halfPose(s,0),R=halfPose(s,1),key=[w,h,devicePixelRatio||1,cam.sx,...cam.center,s.az,s.el,s.explode,s.desk,s.focus,s.stack,s.solo,s.wing,L.x,L.y,L.c,L.sn,R.x,R.y,R.c,R.sn].join('|');const legendVisible=Number(legendRoot.style.opacity)>.001,calloutVisible=Number(svg.style.opacity)>.001;const lk=legendVisible?key+'|'+layerNow:'hidden',ck=calloutVisible?key+'|'+calloutKind:'hidden';if(key===overlayProjectionKey&&lk===overlayLegendKey&&ck===overlayCalloutKey)return;const pr=projection(s,w,h);if(key!==overlayProjectionKey){const sh=$('studio-shadows');sh.setAttribute('viewBox',`0 0 ${w} ${h}`);const sha=(1-s.desk)*(1-s.focus)*(1-s.explode/100)*(1-s.stack)*.8*(s.solo?0:1)*(1-.66*(s.wing||0));sh.style.opacity=sha;if(sha>.001)for(let half=0;half<2;half++)projectGroundShadow(s,w,h,pr,half,'studio-shadow-',-6.7);drawDesk(s,w,h,pr);overlayProjectionKey=key}if(lk!==overlayLegendKey){printLegends(s,w,h,pr);overlayLegendKey=lk}if(ck!==overlayCalloutKey){projectCallouts(s,w,h,pr);overlayCalloutKey=ck}}
 let visible=-1,scheduled=false;const stage=$('stage'),envs=[...document.querySelectorAll('.env')],topbar=document.querySelector('.topbar');
 function showCopy(i){if(visible===i)return;visible=i;const s=scenes[i];$('headline').className='headline '+s.kind;stage.classList.toggle('end',s.kind==='end');for(const [id,k] of [['eyebrow','eyebrow'],['title','title'],['subtitle','sub']]){$(id).textContent=s[k];$(id).style.display=s[k]?'':'none'}if(s.layer!==undefined)setLayer(s.layer);calloutKind=s.kind;if(!viewerLive){$('fallback').src='assets/'+(s.explode?'exploded-bright.webp':s.layer!==undefined?'top-bright.webp':s.finish==='dark'?'hero-dark.webp':'hero-bright.webp')}}
 // Scroll travel in viewport units: deliberate plateaus, followed by a C2-continuous transition.
@@ -199,7 +222,7 @@ statementEl.style.visibility=statementAlpha>.001&&(!introOut||raw>.001)?'visible
 headline.style.transform=`translate3d(0,${introOut?-raw*H:0}px,0)`;
 headline.style.opacity=introOut?1:introIn?smooth((raw-.80)/.20):fade;
 if(introIn)svg.style.opacity=viewerLive?smooth((raw-.88)/.12):0;
-const open=amount('open');state.closingT=a.kind==='open'&&b.kind==='end'?t:null;const frameTop=mix(a.top,b.top,t)+(mobile?3-state.desk*4:0),frameBottom=mix(a.bottom,b.bottom,t)+(mobile?3+open*23+state.desk*8:0);const wrap=$('modelWrap');state.frameTop=mix(frameTop*(1-state.desk)/100,.14,state.wing);state.frameBottom=mix(frameBottom/100,.14,state.wing);state.extraTop=frameTop*state.desk*viewportH/100;wrap.style.top='0%';wrap.style.bottom='0%';wrap.style.left='0%';state.openCrop=mobile?0:open*.37;wrap.style.right='0%';wrap.style.setProperty('--model-end',(100*(1-state.openCrop))+'%');if(introIn&&!reduced){const w=viewportW,h=viewportH;const destination={...state,az:b.az,el:b.el,space:b.space,focus:1,solo:1,wing:0,flightRoll:0,frameTop:(b.top+(mobile?3:0))/100,frameBottom:(b.bottom+(mobile?3:0))/100,extraTop:0};const endY=flightCenterY(destination,w,h),baseY=endY-flightCenterY(state,w,h);modelY=baseY+h*(1-ease(raw/.81));if(fixedNow)fixedFlight={key:fixedKey,w,h,baseY};}
+const open=amount('open');state.directSegment=n>=2?n:null;state.directT=t;state.directW=viewportW;state.directH=viewportH;const frameTop=mix(a.top,b.top,t)+(mobile?3-state.desk*4:0),frameBottom=mix(a.bottom,b.bottom,t)+(mobile?3+open*23+state.desk*8:0);const wrap=$('modelWrap');state.frameTop=mix(frameTop*(1-state.desk)/100,.14,state.wing);state.frameBottom=mix(frameBottom/100,.14,state.wing);state.extraTop=frameTop*state.desk*viewportH/100;wrap.style.top='0%';wrap.style.bottom='0%';wrap.style.left='0%';state.openCrop=mobile?0:open*.37;wrap.style.right='0%';wrap.style.setProperty('--model-end',(100*(1-state.openCrop))+'%');if(introIn&&!reduced){const w=viewportW,h=viewportH;const destination={...state,az:b.az,el:b.el,space:b.space,focus:1,solo:1,wing:0,flightRoll:0,frameTop:(b.top+(mobile?3:0))/100,frameBottom:(b.bottom+(mobile?3:0))/100,extraTop:0};const endY=flightCenterY(destination,w,h),baseY=endY-flightCenterY(state,w,h);modelY=baseY+h*(1-ease(raw/.81));if(fixedNow)fixedFlight={key:fixedKey,w,h,baseY};}
 wrap.style.transform=`translate3d(${-amount('assembly')*(mobile?4:2)}%,${modelY}px,0) rotate(${state.flightRoll}deg)`;stage.classList.toggle('sound-scene',s.kind==='sound');$('soundlegend').style.opacity=mobile&&viewerLive?(introIn?smooth((raw-.88)/.12):Math.pow(amount('sound'),3)*fade):0;wrap.style.setProperty('--edge-fade',state.focus>.5?'clamp(22px,4vw,46px)':'clamp(14px,2.1vw,34px)');topbar.style.opacity=introOut?1:hero+end;topbar.style.visibility=(introOut?raw<1:hero+end>.02)?'visible':'hidden';topbar.style.transform=`translate3d(0,${introOut?-raw*H:0}px,0)`;const source=$('sourceflow'),signup=$('signup');source.style.opacity=open*fade;source.style.visibility=open>.05?'visible':'hidden';source.inert=open<.9;source.setAttribute('aria-hidden',open<.9?'true':'false');signup.style.opacity=end*fade;signup.style.visibility=end>.05?'visible':'hidden';signup.inert=end<.9;signup.setAttribute('aria-hidden',end<.9?'true':'false');if(open>.8&&typeof loadCommits==='function')loadCommits();const credits=$('credits');credits.style.opacity=end*fade;credits.style.visibility=end>.8?'visible':'hidden';if(fixedNow&&raw<=.15){paintStatement(viewportW,viewportH);cacheOpticPose(state,viewportW,viewportH);}setFlightGlass(state,viewportW,viewportH,flightStrength,modelY,statementAlpha);renderRequest(true);}
 // Time-based critically damped presentation spring. Native scroll remains authoritative;
 // no intercepted wheel or touch events, no artificial double momentum on trackpads.
