@@ -92,15 +92,18 @@ const t=calloutNode(it.label,'text','number-text');t.setAttribute('x',tx);t.setA
 }return}
 const gap=small+6;for(let i=0;i<items.length;i++)items[i].ly=Math.max(items[i].ay,i?items[i-1].ly+gap:small);const overflow=Math.max(0,items.at(-1).ly-h+small);if(overflow)items.forEach(item=>item.ly-=overflow);const lx=Math.min(w-labelWidth-12,Math.max(...items.map(o=>o.ax))+(mobile?9:35));for(const it of items)line(it,Math.max(it.ax+4,lx-5),it.ly,1)}
 const desk=$('desk-props'),cable=$('desk-cable');
-function drawDesk(s,w,h,pr){if((s.desk||0)<.002){if(desk.style.display!=='none')desk.style.display='none';if(cable.style.display!=='none')cable.style.display='none';return}desk.style.display='block';desk.style.visibility='visible';desk.setAttribute('viewBox',`0 0 ${w} ${h}`);desk.style.opacity=s.desk;
+const deskAssets=['mat-fabric.webp','desk-surface.webp','shadow-0.png','shadow-1.png'].map(name=>{const im=new Image();im.src='assets/'+name;im.decode?.().catch(()=>{});return im});
+const setStyle=(el,k,v)=>{v=String(v);if(el.style[k]!==v)el.style[k]=v};
+const setAttr=(el,k,v)=>{v=String(v);if(el.getAttribute(k)!==v)el.setAttribute(k,v)};
+function drawDesk(s,w,h,pr){if((s.desk||0)<.002){if(desk.style.display!=='none')desk.style.display='none';if(cable.style.display!=='none')cable.style.display='none';return}setStyle(desk,'display','block');setStyle(desk,'visibility','visible');setAttr(desk,'viewBox',`0 0 ${w} ${h}`);setStyle(desk,'opacity',s.desk);
  const {center}=camera(s,w,h),ca=Math.cos(s.az),sa=Math.sin(s.az),se=Math.sin(s.el),ce=Math.cos(s.el);const world=(x,y,z=-7)=>{const xx=x-center[0],yy=y-center[1],zz=z-center[2];return [w/2+(ca*xx+sa*yy)*pr.sc,h/2-(-sa*se*xx+ca*se*yy+ce*zz)*pr.sc]},pt=p=>p.map(v=>v.toFixed(1)).join(','),poly=(pts)=>pts.map(pt).join(' ');
- const set=(id,pts)=>$(id).setAttribute('points',poly(pts));
+ const set=(id,pts)=>setAttr($(id),'points',poly(pts));
  const corners=[[-195,-132],[487,-132],[487,125],[-195,125]];
  set('mat-top',corners.map(([x,y])=>world(x,y,-7)));set('mat-edge',[world(-195,-132,-7),world(487,-132,-7),world(487,-132,-9),world(-195,-132,-9)]);set('mat-binding',[world(-192,-129,-6.95),world(484,-129,-6.95),world(484,122,-6.95),world(-192,122,-6.95)]);
  const mo=world(-195,-132,-6.98),mx=world(-194,-132,-6.98),my=world(-195,-131,-6.98);$('mat-fabric').setAttribute('transform',`matrix(${mx[0]-mo[0]} ${mx[1]-mo[1]} ${my[0]-mo[0]} ${my[1]-mo[1]} ${mo[0]} ${mo[1]})`);
  for(let half=0;half<2;half++)projectGroundShadow(s,w,h,pr,half,'desk-shadow-',-6.99);
- const origin=[120,-91],angle=.14,dx=Math.cos(angle),dy=Math.sin(angle),r=2.1;const pencil=(along,k,rad=r)=>{const a=k*Math.PI/3+.12,u=rad*Math.cos(a);return world(origin[0]+dx*along-dy*u,origin[1]+dy*along+dx*u,-7+r+rad*Math.sin(a))};const facets=[];for(let k=0;k<6;k++){const j=(k+1)%6,score=Math.sin((k+.5)*Math.PI/3+.12);facets.push({score,body:[pencil(0,k),pencil(111,k),pencil(111,j),pencil(0,j)],wood:[pencil(111,k),pencil(123,k,.58),pencil(123,j,.58),pencil(111,j)],tip:[pencil(123,k,.58),pencil(126,k,0),pencil(126,j,0),pencil(123,j,.58)]})}facets.sort((a,b)=>a.score-b.score);facets.forEach((v,i)=>{set('pencil-body-'+i,v.body);set('pencil-wood-'+i,v.wood);set('pencil-tip-'+i,v.tip);$('pencil-body-'+i).setAttribute('fill',v.score>.45?'#c99a5f':v.score>-.1?'#b28248':'#987040');$('pencil-wood-'+i).setAttribute('fill',v.score>.45?'#d7b991':'#b9946d')});$('pencil-shadow').setAttribute('d',`M${pt(world(120,-91,-6.9))} L${pt(world(244,-73,-6.9))}`);$('pencil-shadow').setAttribute('stroke-width',Math.max(1.5,pr.sc*3));
- cable.style.display='none';cable.style.opacity=0; // Cable geometry is rendered in the depth-tested model pass.
+ const origin=[120,-91],angle=.14,dx=Math.cos(angle),dy=Math.sin(angle),r=2.1;const pencil=(along,k,rad=r)=>{const a=k*Math.PI/3+.12,u=rad*Math.cos(a);return world(origin[0]+dx*along-dy*u,origin[1]+dy*along+dx*u,-7+r+rad*Math.sin(a))};const facets=[];for(let k=0;k<6;k++){const j=(k+1)%6,score=Math.sin((k+.5)*Math.PI/3+.12);facets.push({score,body:[pencil(0,k),pencil(111,k),pencil(111,j),pencil(0,j)],wood:[pencil(111,k),pencil(123,k,.58),pencil(123,j,.58),pencil(111,j)],tip:[pencil(123,k,.58),pencil(126,k,0),pencil(126,j,0),pencil(123,j,.58)]})}facets.sort((a,b)=>a.score-b.score);facets.forEach((v,i)=>{set('pencil-body-'+i,v.body);set('pencil-wood-'+i,v.wood);set('pencil-tip-'+i,v.tip);setAttr($('pencil-body-'+i),'fill',v.score>.45?'#c99a5f':v.score>-.1?'#b28248':'#987040');setAttr($('pencil-wood-'+i),'fill',v.score>.45?'#d7b991':'#b9946d')});$('pencil-shadow').setAttribute('d',`M${pt(world(120,-91,-6.9))} L${pt(world(244,-73,-6.9))}`);$('pencil-shadow').setAttribute('stroke-width',Math.max(1.5,pr.sc*3));
+ setStyle(cable,'display','none');setStyle(cable,'opacity',0); // Cable geometry is rendered in the depth-tested model pass.
 
 }
 function projectGroundShadow(s,w,h,pr,half,prefix,z){const x=half===0?-50:119,y=-91;const o=pr.point(x,y,z,half),a=pr.point(x+1,y,z,half),b=pr.point(x,y+1,z,half);$(prefix+half).setAttribute('transform',`matrix(${a[0]-o[0]} ${a[1]-o[1]} ${b[0]-o[0]} ${b[1]-o[1]} ${o[0]} ${o[1]})`)}
@@ -109,12 +112,18 @@ function projectLegends(s,w,h){if(!w||!h)return;const cam=camera(s,w,h),L=halfPo
 let visible=-1,scheduled=false;const stage=$('stage'),envs=[...document.querySelectorAll('.env')],topbar=document.querySelector('.topbar');
 function showCopy(i){if(visible===i)return;visible=i;const s=scenes[i];$('headline').className='headline '+s.kind;stage.classList.toggle('end',s.kind==='end');for(const [id,k] of [['eyebrow','eyebrow'],['title','title'],['subtitle','sub']]){$(id).textContent=s[k];$(id).style.display=s[k]?'':'none'}if(s.layer!==undefined)setLayer(s.layer);calloutKind=s.kind;if(!viewerLive){$('fallback').src='assets/'+(s.explode?'exploded-bright.webp':s.layer!==undefined?'top-bright.webp':s.finish==='dark'?'hero-dark.webp':'hero-bright.webp')}}
 // Scroll travel in viewport units: deliberate plateaus, followed by a C2-continuous transition.
-const holds=[.42,.65,.54,.44,.44,.38,.38,.38,.38,.54,.42,.42,.42,.54,.45],moves=[1,1.50,1.08,.90,.90,.38,.38,.38,1.08,1.12,.84,.84,.94,1.06];
+const holds=[.42,.65,.54,.44,.44,.38,.38,.38,.38,.54,.42,.42,.42,.54,.45],moves=[1,1.50,1.24,.90,.90,.38,.38,.38,1.08,1.12,.84,.84,.94,1.06];
 const travelScale=1.24;
 const spans=holds.map((v,i)=>v+(moves[i]||0)),total=spans.reduce((a,b)=>a+b,0);let cum=0;const stops=spans.map((v,i)=>{const x=cum;cum+=v;return x});
 [...$('track').children].forEach((el,i)=>el.style.height=`${(spans[i]+(i===spans.length-1?1:0))*100*travelScale-(i===spans.length-1?(travelScale-1)*100:0)}svh`);
 window.cyphericoScrollStops=stops.map((v,i)=>(v+holds[i]*.5)/total);
 const ease=x=>{x=clamp(x);return x*x*x*(x*(6*x-15)+10)};
+// Physical travel, with a short acceleration ramp and a longer deceleration ramp.
+function introTravel(x){x=clamp(x);const a=.18,b=.32,n=1-(a+b)*.5;
+ if(x<a)return (x*.5-a*Math.sin(Math.PI*x/a)/(2*Math.PI))/n;
+ if(x>1-b){const r=1-x;return 1-(r*.5-b*Math.sin(Math.PI*r/b)/(2*Math.PI))/n;}
+ return (x-a*.5)/n;
+}
 let presentationY=scrollY, presentationVelocity=0, lastMotionTime=0;
 function scrollMoment(){const max=Math.max(1,$('track').offsetHeight-stage.offsetHeight),p=clamp(presentationY/max)*total;let n=0;while(n<stops.length-1&&p>=stops[n+1])n++;if(n===scenes.length-1)return [n-1,1,1];const raw=clamp((p-stops[n]-holds[n])/moves[n]);return [n,ease(raw),raw]}
 // Local refraction follows projected CAD silhouette, without framebuffer readback.
@@ -185,7 +194,16 @@ function setFlightGlass(s,w,h,strength,y,alpha){
 }
 
 let previousStoryFrame='',fixedFlight=null;
-const flightWrap=$('modelWrap');
+const flightWrap=$('modelWrap'),arrivalWash=$('arrivalWash');
+// A restrained wash rises just before the model; a transform and opacity only.
+// It recedes before the optical ring becomes prominent, keeping refraction consistent.
+function arrivalCue(n,raw,w,h){
+ const active=n===1&&!reduced, rise=active?ease(raw/.22):0,fall=active?1-ease((raw-.20)/.24):0;
+ const strength=rise*fall;
+ setStyle(arrivalWash,'opacity',.76*strength);
+ if(active)arrivalWash.style.transform=`translate3d(0,${(1-rise)*h*.42}px,0)`;
+}
+
 function flightComposite(raw,w,h,baseY){
  const modelY=baseY+h*(1-ease(raw/.81)),strength=ease((raw-.15)/.27)*(1-ease((raw-.72)/.25));
  flightWrap.style.transform=`translate3d(0%,${modelY}px,0) rotate(${state.flightRoll}deg)`;
@@ -196,21 +214,23 @@ function flightComposite(raw,w,h,baseY){
 
 function update(){scheduled=false;const viewportW=stage.clientWidth,viewportH=stage.clientHeight;let [n,t,raw]=scrollMoment();if(reduced){t=t<.5?0:1;raw=t}const cue=$('scrollcue');const cueOpacity=String(1-smooth(scrollY/70));if(cue.style.opacity!==cueOpacity)cue.style.opacity=cueOpacity;const storyFrame=[n,raw,innerWidth,innerHeight,devicePixelRatio||1,viewerLive].join('|');if(storyFrame===previousStoryFrame)return;previousStoryFrame=storyFrame;const introOut=n===0,introIn=n===1;
 const fixedKey=[innerWidth,innerHeight,devicePixelRatio||1,viewerLive].join('|');
+arrivalCue(n,raw,viewportW,viewportH);
 const fixedNow=introIn&&!reduced&&raw<=.55;
 if(fixedNow&&fixedFlight&&fixedFlight.key===fixedKey){flightComposite(raw,fixedFlight.w,fixedFlight.h,fixedFlight.baseY);return}
-fixedFlight=null;flightWrap.classList.toggle('intro-flight',introIn&&!reduced&&raw<.99);if(introIn&&!reduced)t=ease((raw-.59)/.41);const a=scenes[n],b=scenes[n+1],i=t<.5?n:n+1,s=scenes[i];showCopy(i);const fade=reduced?1:1-.91*Math.sin(Math.PI*t)**4;$('headline').style.opacity=fade;for(const k of ['az','el','space','explode','zoom'])state[k]=mix(a[k],b[k],t);state.focus=mix(a.focus||0,b.focus||0,t);state.xray=a.kind==='sound'?1-smooth(t/.58):b.kind==='sound'?(introIn?smooth((raw-.72)/.28):smooth((t-.17)/.78)):0;const mobile=innerWidth<701;const isAnnot=x=>['sound','assembly'].includes(x.kind),amount=kind=>(a.kind===kind?1-t:0)+(b.kind===kind?t:0),annot=(isAnnot(a)?1-t:0)+(isAnnot(b)?t:0);const soundToDesk=a.kind==='sound'&&b.kind==='wired',deskBlend=soundToDesk?smooth((t-.48)/.52):t;state.desk=soundToDesk?deskBlend:amount('wired')+amount('wireless');state.wireless=amount('wireless');state.unwind=a.kind==='wired'&&b.kind==='wireless'?t:b.kind==='wired'?0:1;state.wireAlpha=b.kind==='wired'?smooth((t-.84)/.16):a.kind==='wired'?1:0;state.stack=mobile?amount('layer'):0;if(mobile){const layerAmount=amount('layer');state.zoom*=mix(mix(.91,1,layerAmount),.84,annot)*mix(1,1.18,state.desk);}// Flight is a reversible, local accent in the introductory transition only.
+fixedFlight=null;flightWrap.classList.toggle('intro-flight',introIn&&!reduced&&raw<.99);if(introIn&&!reduced)t=ease((raw-.59)/.41);const a=scenes[n],b=scenes[n+1],i=introOut&&raw<1?n:t<.5?n:n+1,s=scenes[i];showCopy(i);const fade=reduced?1:1-.91*Math.sin(Math.PI*t)**4;$('headline').style.opacity=fade;for(const k of ['az','el','space','explode','zoom'])state[k]=mix(a[k],b[k],t);state.focus=mix(a.focus||0,b.focus||0,t);state.xray=a.kind==='sound'?1-smooth(t/.58):b.kind==='sound'?(introIn?smooth((raw-.72)/.28):smooth((t-.17)/.78)):0;const mobile=innerWidth<701;const isAnnot=x=>['sound','assembly'].includes(x.kind),amount=kind=>(a.kind===kind?1-t:0)+(b.kind===kind?t:0),annot=(isAnnot(a)?1-t:0)+(isAnnot(b)?t:0);const soundToDesk=a.kind==='sound'&&b.kind==='wired',deskBlend=soundToDesk?smooth((raw-.43)/.56):t;state.desk=soundToDesk?deskBlend:amount('wired')+amount('wireless');state.wireless=amount('wireless');state.unwind=a.kind==='wired'&&b.kind==='wireless'?t:b.kind==='wired'?0:1;state.wireAlpha=b.kind==='wired'?smooth((t-.84)/.16):a.kind==='wired'?1:0;state.stack=mobile?amount('layer'):0;if(mobile){const layerAmount=amount('layer');state.zoom*=mix(mix(.91,1,layerAmount),.84,annot)*mix(1,1.18,state.desk);}// Flight is a reversible, local accent in the introductory transition only.
 // Rotate real geometry, then ease back into the established acoustic camera.
 state.wing=introIn&&!reduced?1-ease((raw-.55)/.42):0;
 state.solo=introIn?1:0;
 if(introIn&&!reduced){const entry=1-ease((raw-.60)/.40);state.az=mix(state.az,-1.12,entry);state.el=mix(state.el,.36,entry);}
 state.flightRoll=state.wing*(mobile?37:48);
-state.light=blend(a.light,b.light,t);state.finish=s.finish;state.materials={};for(const [j,k] of ['case','cap','knob'].entries()){state.materials[k]=[blend(rgb(finishes[a.finish][j]),rgb(finishes[b.finish][j]),t),j===2?1:0,j===2?.39:j===0?.66:.36,j===0?1:j===1?2:0]};state.materials.foam=[rgb('#4c4a45'),0,.96,3];state.materials.gasket=[blend(rgb('#3c443a'),rgb('#b47c4c'),amount('sound')*.95),0,.95,0];envs.forEach((e,k)=>e.style.opacity=(a.env===b.env?(k===a.env?1:0):a.env<b.env?(k===a.env?1:k===b.env?deskBlend:0):(k===b.env?1:k===a.env?1-deskBlend:0)));
+state.light=blend(a.light,b.light,t);state.finish=s.finish;state.materials={};for(const [j,k] of ['case','cap','knob'].entries()){state.materials[k]=[blend(rgb(finishes[a.finish][j]),rgb(finishes[b.finish][j]),t),j===2?1:0,j===2?.39:j===0?.66:.36,j===0?1:j===1?2:0]};state.materials.foam=[rgb('#4c4a45'),0,.96,3];state.materials.gasket=[blend(rgb('#3c443a'),rgb('#b47c4c'),amount('sound')*.95),0,.95,0];envs.forEach((e,k)=>setStyle(e,'opacity',a.env===b.env?(k===a.env?1:0):a.env<b.env?(k===a.env?1:k===b.env?deskBlend:0):(k===b.env?1:k===a.env?1-deskBlend:0)));
 const ink=blend(rgb(a.dark?'#f0f1e8':'#272c26'),rgb(b.dark?'#f0f1e8':'#272c26'),t);stage.style.setProperty('--ink',hex(ink));stage.style.setProperty('--muted',hex(blend(rgb(a.dark?'#c4d0c4':'#555d50'),rgb(b.dark?'#c4d0c4':'#555d50'),t)));let alpha=(a.layer!==undefined?1-t:0)+(b.layer!==undefined?t:0);if(a.layer!==undefined&&b.layer!==undefined&&a.layer!==b.layer)alpha=fade;legendRoot.style.opacity=viewerLive?alpha*smooth((state.el-1.12)/.40):0;svg.style.opacity=viewerLive?Math.pow(annot,2)*fade:0;$('shadow').style.opacity=.14*(1-state.explode/100)*(1-state.focus)*(1-state.stack)*(1-state.desk);const end=amount('end'),hero=amount('hero');// Intro: translate the hero and incoming typography by the actual document travel.
 // The next composition enters from below, above the typography in stacking order.
 const statementEl=$('designStatement'),headline=$('headline'),H=viewportH;
 const statementAlpha=introOut?1:introIn?1-smooth((raw-.65)/.21):0;
-const statementY=introOut?(1-raw)*H:0;
-let modelY=introOut?-raw*H:introIn?(1-ease(raw/.81))*H:0;
+const introProgress=introOut?(reduced?raw:introTravel(raw)):0;
+const statementY=introOut?(1-introProgress)*H:0;
+let modelY=introOut?-introProgress*H:introIn?(1-ease(raw/.81))*H:0;
 $('modelWrap').style.opacity=1-end*.07;
 statementEl.style.transform=`translate3d(0,${statementY}px,0)`;
 statementEl.style.opacity=statementAlpha;
@@ -219,11 +239,11 @@ const flightStrength=introIn&&!reduced?ease((raw-.15)/.27)*(1-ease((raw-.72)/.25
 const flightCanvas=$('model');
 flightCanvas.classList.remove('flight-lit');
 statementEl.style.visibility=statementAlpha>.001&&(!introOut||raw>.001)?'visible':'hidden';statementEl.setAttribute('aria-hidden',statementAlpha<.5||(introOut&&raw<.65)?'true':'false');
-headline.style.transform=`translate3d(0,${introOut?-raw*H:0}px,0)`;
+headline.style.transform=`translate3d(0,${introOut?-introProgress*H:0}px,0)`;
 headline.style.opacity=introOut?1:introIn?smooth((raw-.80)/.20):fade;
 if(introIn)svg.style.opacity=viewerLive?smooth((raw-.88)/.12):0;
 const open=amount('open');state.directSegment=n>=2?n:null;state.directT=t;state.directW=viewportW;state.directH=viewportH;const frameTop=mix(a.top,b.top,t)+(mobile?3-state.desk*4:0),frameBottom=mix(a.bottom,b.bottom,t)+(mobile?3+open*23+state.desk*8:0);const wrap=$('modelWrap');state.frameTop=mix(frameTop*(1-state.desk)/100,.14,state.wing);state.frameBottom=mix(frameBottom/100,.14,state.wing);state.extraTop=frameTop*state.desk*viewportH/100;wrap.style.top='0%';wrap.style.bottom='0%';wrap.style.left='0%';state.openCrop=mobile?0:open*.37;wrap.style.right='0%';wrap.style.setProperty('--model-end',(100*(1-state.openCrop))+'%');if(introIn&&!reduced){const w=viewportW,h=viewportH;const destination={...state,az:b.az,el:b.el,space:b.space,focus:1,solo:1,wing:0,flightRoll:0,frameTop:(b.top+(mobile?3:0))/100,frameBottom:(b.bottom+(mobile?3:0))/100,extraTop:0};const endY=flightCenterY(destination,w,h),baseY=endY-flightCenterY(state,w,h);modelY=baseY+h*(1-ease(raw/.81));if(fixedNow)fixedFlight={key:fixedKey,w,h,baseY};}
-wrap.style.transform=`translate3d(${-amount('assembly')*(mobile?4:2)}%,${modelY}px,0) rotate(${state.flightRoll}deg)`;stage.classList.toggle('sound-scene',s.kind==='sound');$('soundlegend').style.opacity=mobile&&viewerLive?(introIn?smooth((raw-.88)/.12):Math.pow(amount('sound'),3)*fade):0;wrap.style.setProperty('--edge-fade',state.focus>.5?'clamp(22px,4vw,46px)':'clamp(14px,2.1vw,34px)');topbar.style.opacity=introOut?1:hero+end;topbar.style.visibility=(introOut?raw<1:hero+end>.02)?'visible':'hidden';topbar.style.transform=`translate3d(0,${introOut?-raw*H:0}px,0)`;const source=$('sourceflow'),signup=$('signup');source.style.opacity=open*fade;source.style.visibility=open>.05?'visible':'hidden';source.inert=open<.9;source.setAttribute('aria-hidden',open<.9?'true':'false');signup.style.opacity=end*fade;signup.style.visibility=end>.05?'visible':'hidden';signup.inert=end<.9;signup.setAttribute('aria-hidden',end<.9?'true':'false');if(open>.8&&typeof loadCommits==='function')loadCommits();const credits=$('credits');credits.style.opacity=end*fade;credits.style.visibility=end>.8?'visible':'hidden';if(fixedNow&&raw<=.15){paintStatement(viewportW,viewportH);cacheOpticPose(state,viewportW,viewportH);}setFlightGlass(state,viewportW,viewportH,flightStrength,modelY,statementAlpha);renderRequest(true);}
+wrap.style.transform=`translate3d(${-amount('assembly')*(mobile?4:2)}%,${modelY}px,0) rotate(${state.flightRoll}deg)`;stage.classList.toggle('sound-scene',s.kind==='sound');$('soundlegend').style.opacity=mobile&&viewerLive?(introIn?smooth((raw-.88)/.12):Math.pow(amount('sound'),3)*fade):0;wrap.style.setProperty('--edge-fade',state.focus>.5?'clamp(22px,4vw,46px)':'clamp(14px,2.1vw,34px)');topbar.style.opacity=introOut?1:hero+end;topbar.style.visibility=(introOut?raw<1:hero+end>.02)?'visible':'hidden';topbar.style.transform=`translate3d(0,${introOut?-introProgress*H:0}px,0)`;const source=$('sourceflow'),signup=$('signup');source.style.opacity=open*fade;source.style.visibility=open>.05?'visible':'hidden';source.inert=open<.9;source.setAttribute('aria-hidden',open<.9?'true':'false');signup.style.opacity=end*fade;signup.style.visibility=end>.05?'visible':'hidden';signup.inert=end<.9;signup.setAttribute('aria-hidden',end<.9?'true':'false');if(open>.8&&typeof loadCommits==='function')loadCommits();const credits=$('credits');credits.style.opacity=end*fade;credits.style.visibility=end>.8?'visible':'hidden';if(fixedNow&&raw<=.15){paintStatement(viewportW,viewportH);cacheOpticPose(state,viewportW,viewportH);}setFlightGlass(state,viewportW,viewportH,flightStrength,modelY,statementAlpha);renderRequest(true);}
 // Time-based critically damped presentation spring. Native scroll remains authoritative;
 // no intercepted wheel or touch events, no artificial double momentum on trackpads.
 // Exact integration avoids frame-rate-dependent oscillation, even in the CPU renderer.
