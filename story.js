@@ -144,16 +144,16 @@ function offsetHull(hull, radius){
 // Cache the stationary headline, softened versions, and the optical silhouette.
 // No model frames are pre-rendered. The same 3D canvas remains in front.
 const optic=document.createElement('canvas');optic.id='flightOptics';optic.setAttribute('aria-hidden','true');optic.style.cssText='position:absolute;left:0;top:0;z-index:0;pointer-events:none;visibility:hidden;opacity:0;will-change:transform,opacity;contain:strict';stage.insertBefore(optic,$('modelWrap'));
-const oc=optic.getContext('2d',{alpha:true}),optSource=document.createElement('canvas'),optBlur=document.createElement('canvas'),optFine=document.createElement('canvas');
+const oc=optic.getContext('2d',{alpha:true}),optPaper=document.createElement('canvas'),optSource=document.createElement('canvas'),optBlur=document.createElement('canvas'),optFine=document.createElement('canvas');
 const optTmp=document.createElement('canvas'),optMaskOuter=document.createElement('canvas'),optMaskInner=document.createElement('canvas'),optRim=document.createElement('canvas');
 let opticSourceKey='',opticPoseKey='',opticBounds=null,optD=1,opticShown=false;
 function paintStatement(w,h){
  const d=Math.min(2,Math.max(1,devicePixelRatio||1)),key=[w,h,d].join('|');if(key===opticSourceKey)return;
  opticSourceKey=key;opticPoseKey='';optD=d;
- for(const c of [optSource,optBlur,optFine]){c.width=Math.round(w*d);c.height=Math.round(h*d)}
+ for(const c of [optPaper,optSource,optBlur,optFine]){c.width=Math.round(w*d);c.height=Math.round(h*d)}
  const c=optSource.getContext('2d');c.setTransform(d,0,0,d,0,0);
- // CSS paper gradient uses a farthest-corner ellipse at 49% / 43%.
- c.save();c.translate(w*.49,h*.43);const rx=w*.51*Math.SQRT2,ry=h*.57*Math.SQRT2;c.scale(rx,ry);const g=c.createRadialGradient(0,0,0,0,0,1);g.addColorStop(0,'#faf8ef');g.addColorStop(.45,'#e6e4d9');g.addColorStop(1,'#b9bdaf');c.fillStyle=g;c.fillRect(-2,-2,4,4);c.restore();
+ // Match the final paper CSS, then keep text separate so the moving wash is sampled accurately.
+ const bg=optPaper.getContext('2d');bg.setTransform(d,0,0,d,0,0);bg.save();bg.translate(w*.39,h*.29);bg.scale(w*.61*Math.SQRT2,h*.71*Math.SQRT2);const g=bg.createRadialGradient(0,0,0,0,0,1);g.addColorStop(0,'#f7f4eb');g.addColorStop(.52,'#e5e3d8');g.addColorStop(1,'#aeb3a6');bg.fillStyle=g;bg.fillRect(-2,-2,4,4);bg.restore();
  // Use the browser's actual wrapped line positions; no hard-coded phone line breaks.
  const base=stage.getBoundingClientRect(),origin=glassOrig.getBoundingClientRect();
  for(const el of glassOrig.querySelectorAll('h2 span')){
@@ -188,19 +188,18 @@ function setFlightGlass(s,w,h,strength,y,alpha){
  const {x0,y0,bw,bh,cx,cy}=opticBounds,d=optD,top=y0+y;optic.style.transform=`translate3d(${x0}px,${top}px,0)`;optic.style.opacity=String(clamp(strength*1.3)*alpha);if(!opticShown){opticShown=true;optic.style.visibility='visible'}
  if(top>h||top+bh<0)return;
  const W=optic.width,H=optic.height,tc=optTmp.getContext('2d');oc.setTransform(1,0,0,1,0,0);oc.clearRect(0,0,W,H);
- function patch(src,mask,mag,skew){tc.setTransform(1,0,0,1,0,0);tc.globalCompositeOperation='source-over';tc.clearRect(0,0,W,H);tc.setTransform(d*mag,0,d*skew,d*mag,d*(cx-x0-mag*cx-skew*(cy+y)),d*(cy+y-top-mag*(cy+y)));tc.drawImage(src,0,0,w,h);tc.setTransform(1,0,0,1,0,0);tc.globalCompositeOperation='destination-in';tc.drawImage(mask,0,0);tc.globalCompositeOperation='source-over';oc.drawImage(optTmp,0,0)}
+ function patch(src,mask,mag,skew){tc.setTransform(1,0,0,1,0,0);tc.globalCompositeOperation='source-over';tc.clearRect(0,0,W,H);tc.setTransform(d*mag,0,d*skew,d*mag,d*(cx-x0-mag*cx-skew*(cy+y)),d*(cy+y-top-mag*(cy+y)));tc.drawImage(optPaper,0,0,w,h);if(washProgress>0){const top=h*(1-1.34*washProgress),g=tc.createLinearGradient(0,top,0,top+h*.34);g.addColorStop(0,'rgba(215,209,197,0)');g.addColorStop(.25,'rgba(215,209,197,.16)');g.addColorStop(.65,'rgba(215,209,197,.73)');g.addColorStop(1,'#d7d1c5');tc.fillStyle=g;tc.fillRect(0,Math.max(0,top),w,Math.max(0,h-Math.max(0,top)))}tc.drawImage(src,0,0,w,h);tc.setTransform(1,0,0,1,0,0);tc.globalCompositeOperation='destination-in';tc.drawImage(mask,0,0);tc.globalCompositeOperation='source-over';oc.drawImage(optTmp,0,0)}
  // Both source images are cached. Only two small masked blits and one rim blit move.
  patch(optBlur,optMaskOuter,1+.023*strength,0);patch(optFine,optMaskInner,1+.115*strength,-.036*strength);oc.drawImage(optRim,0,0);
 }
 
 let previousStoryFrame='',fixedFlight=null;
-const flightWrap=$('modelWrap'),arrivalWash=$('arrivalWash');
-// The anticipation wash becomes the acoustic backdrop, without fading away.
+const flightWrap=$('modelWrap'),arrivalWash=$('arrivalWash');let washProgress=0;
+// Translate a static full-width feathered colour field; no moving radial bloom.
 function arrivalCue(n,raw,w,h){
- const active=n===1&&!reduced, rise=active?ease(raw/.34):0;
- const strength=rise;
- setStyle(arrivalWash,'opacity',strength);
- if(active)arrivalWash.style.transform=`translate3d(0,${(1-rise)*h*.56}px,0)`;
+ const active=n===1&&!reduced;washProgress=active?smooth(raw/.90):0;
+ setStyle(arrivalWash,'opacity',active&&washProgress>0?1:0);
+ if(active)setStyle(arrivalWash,'transform',`translate3d(0,${(1-washProgress)*100}%,0)`);
 }
 
 function statementRecession(raw,h){
