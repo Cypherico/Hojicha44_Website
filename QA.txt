@@ -23,3 +23,8 @@ V2.8: Removed the global text displacement and broad atmospheric lens. Narrow al
 V2.9: Chromium/WASM desktop 1440x900 and phone 390x844 checked at introductory movement 0.50, 0.63, 0.85, settled acoustic chapter and return to hero; no page errors. Inspected the actual localized refraction on desktop and phone. Continuous-scroll FPS and Safari/physical GPU behavior remain unverified.
 
 V2.10 QA: JavaScript syntax check passed; Chromium software-renderer desktop 1440x900 and mobile 390x844 sampled entrance at 45%, 57%, 68%, 82%, 95%, settled acoustic view, reverse 57%, and hero. No page errors. Hardware WebGL and continuous-scroll FPS not benchmarked.
+
+V2.11 — motion / optical entrance revision
+- story.js: frame-rate independent critically damped presentation spring (omega=10.8/s), native scrolling stays authoritative; reset on large jumps, resize, pageshow, and visibility changes; reduced-motion bypasses spring. Existing directional magnetic settling retained with retuned range, delay and duration.
+- index.html/story.js: local two-zone silhouette masks; refractive inner text, soft diffused outer text, offset CAD-hull highlight and directional translucent tint. No extra 3D pass; CSS/SVG compositor cost not benchmarked.
+- Chromium 1440×900 and 390×844 in-memory previews (exact local JS/CSS/assets inlined, WebGL disabled): intro positions .48/.59/.75/1; no pageerror; return to hero position=0, velocity=0, optical layer hidden. Sample 240 px scroll had presentation position ~238 px at sixth 100 ms sample. No continuous FPS or physical trackpad/hardware WebGL verification. Local file/localhost browser navigation blocked by environment, packaged website integrity checked separately.

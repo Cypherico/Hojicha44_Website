@@ -46,3 +46,5 @@ V2.8: Narrow silhouette-based optical rim and downward-facing thumb cluster duri
 V2.9 entrance: right-facing single-half pose with thumb cluster down. Localized glass-inspired optical band follows the projected convex silhouette of the CAD-derived mesh (328 hull vertices); a masked, smoothly displaced copy of the introductory statement produces local refraction. The keyboard stays sharp; the remainder of the statement is unaffected. No new 3D rendering passes. This is an optical approximation rather than ray-traced refraction.
 
 V2.10: Entrance now follows a monotonic projected-centre trajectory to the acoustic composition, with a stronger, localized diffused glass silhouette. No geometry, lighting or later scene changes.
+
+V2.11 motion refinement: native scroll feeds a time-based damped scene position; nearby scene attraction remains direction-aware. The optical entrance has two separate, silhouette-localized refraction/diffusion bands. No animated geometry or subsequent chapter changes.
