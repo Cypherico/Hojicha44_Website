@@ -1,4 +1,4 @@
-CYPHERICO / HOJICHA44 — ELASTIC SCROLL EDITION
+CYPHERICO / HOJICHA44 — ORGANIC DESK EDITION
 
 Extract all files into one directory, then open index.html in a modern browser.
 No install, build, server or CDN is required for the 3D animation. GitHub commit fetching and the email form need a network connection / configured hosting.
@@ -25,3 +25,5 @@ Magnetic edition: the first actual model frame gates a joint 480 ms entrance. Na
 Desk edition: adds two connectivity chapters. The single USB cable is drawn from the left controller; both halves retain their BLE split connection. Environment and retracting cable are projected lightweight SVG props, not physical CAD assets. The gasket view is a wider cutaway of the original enclosure, without exaggerated separation. The acoustic foam is conceptual. Magnetic settling waits for 220 ms of quiet input and uses a quintic easing curve.
 
 Mat edition: removes laptop and mouse. Environment references supplied env/mat.png palette and pencil composition; projected props are lightweight approximations. Inner assembly, foam and bottom shell are present from the beginning. Focus crop is continuous and bottom-case opacity is independent.
+
+Organic desk revision: opaque geometry and nearest translucent surfaces are independently depth-tested. CPU composites once after all geometry, GPU uses an opaque pass plus a nearest transparent depth/color pass only during acoustic transitions. A gradually moving soft section boundary avoids fading every internal surface at once; the near case wall has its own continuous opacity. This is an illustrative single-layer cutaway, not full physically accurate multilayer transparency. The desk mat extends beyond the model viewport. Keyboard halves have independent rotations and staggered positions; wire endpoints, shadows and overlays follow those transforms. The second cable is an illustrative branched cable-routing concept, NOT a supported USB inter-half data connection. Current project README specifies BLE between halves and USB host on left. Tested with Chromium WebAssembly fallback at 1440×900 and 390×844; GPU path implemented but not verified because WebGL unavailable in test environment. No geometry-count increase.
