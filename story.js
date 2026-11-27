@@ -5,8 +5,8 @@ const finishes={cream:['#a3a69c','#e9e4d4','#b4b7ae'],dark:['#363e3b','#555c56',
 const scenes=[
 {kind:'hero',eyebrow:'Open by design.',title:'Hojicha44',sub:'Tuned for sound.',env:0,az:-.40,el:.70,space:34,zoom:1.16,explode:0,finish:'cream',light:[1.02,1.01,.98],top:38,bottom:12},
 {kind:'sound',eyebrow:'Acoustics',title:'Gasket mount.',sub:'PORON pads sit in the enclosure and cradle the plate tabs, isolating the plate from the rigid case.',env:1,az:.20,el:.15,space:24,zoom:1.04,focus:1,explode:0,finish:'cream',light:[1,1.01,1],top:31,bottom:8},
-{kind:'wired',eyebrow:'Connectivity',title:'Wired.',sub:'USB-C to host. Bluetooth between halves. Cable routing concept.',env:7,az:-.18,el:.91,space:23,zoom:.89,explode:0,finish:'cream',light:[1.06,1.02,.94],top:24,bottom:4},
-{kind:'wireless',eyebrow:'Connectivity',title:'Wireless.',sub:'Bluetooth to your computer, too.',env:7,az:-.13,el:.93,space:108,zoom:.82,explode:0,finish:'cream',light:[1.06,1.02,.94],top:24,bottom:4},
+{kind:'wired',eyebrow:'Connectivity',title:'Wired.',sub:'USB-C to host. TRRS between halves.',env:7,az:-.18,el:.91,space:23,zoom:.89,explode:0,finish:'cream',light:[1.06,1.02,.94],top:24,bottom:4},
+{kind:'wireless',eyebrow:'Connectivity',title:'Wireless.',sub:'Bluetooth. No cables.',env:7,az:-.13,el:.93,space:108,zoom:.82,explode:0,finish:'cream',light:[1.06,1.02,.94],top:24,bottom:4},
 {kind:'layer',eyebrow:'Layer 0 · Base',title:'QWERTY',sub:'',env:1,az:0,el:1.565,space:28,zoom:1.04,explode:0,finish:'cream',layer:0,light:[1,1.01,1],top:26,bottom:9},
 {kind:'layer',eyebrow:'Layer 1 · Hold L1',title:'Numbers & symbols',sub:'',env:1,az:0,el:1.565,space:28,zoom:1.04,explode:0,finish:'cream',layer:1,light:[1,1.01,1],top:26,bottom:9},
 {kind:'layer',eyebrow:'Layer 2 · Hold L2',title:'Navigation',sub:'',env:1,az:0,el:1.565,space:28,zoom:1.04,explode:0,finish:'cream',layer:2,light:[1,1.01,1],top:26,bottom:9},
@@ -47,12 +47,23 @@ function drawDesk(s,w,h,pr){if((s.desk||0)<.002){desk.style.visibility='hidden';
  set('mat-top',corners.map(([x,y])=>world(x,y,-7)));set('mat-edge',[world(-195,-132,-7),world(487,-132,-7),world(487,-132,-9),world(-195,-132,-9)]);set('mat-binding',[world(-192,-129,-6.95),world(484,-129,-6.95),world(484,122,-6.95),world(-192,122,-6.95)]);
  for(let half=0;half<2;half++){const c=half===0?72:219.5;const m=pr.point(c,-2,-6.8,half),x=pr.point(c+77,-2,-6.8,half),y=pr.point(c,57,-6.8,half);$('contact-'+half).setAttribute('transform',`matrix(${x[0]-m[0]} ${x[1]-m[1]} ${y[0]-m[0]} ${y[1]-m[1]} ${m[0]+1.5} ${m[1]+3})`)}
  const origin=[120,-91],angle=.14,dx=Math.cos(angle),dy=Math.sin(angle),r=2.1;const pencil=(along,k,rad=r)=>{const a=k*Math.PI/3+.12,u=rad*Math.cos(a);return world(origin[0]+dx*along-dy*u,origin[1]+dy*along+dx*u,-7+r+rad*Math.sin(a))};const facets=[];for(let k=0;k<6;k++){const j=(k+1)%6,score=Math.sin((k+.5)*Math.PI/3+.12);facets.push({score,body:[pencil(0,k),pencil(111,k),pencil(111,j),pencil(0,j)],wood:[pencil(111,k),pencil(123,k,.58),pencil(123,j,.58),pencil(111,j)],tip:[pencil(123,k,.58),pencil(126,k,0),pencil(126,j,0),pencil(123,j,.58)]})}facets.sort((a,b)=>a.score-b.score);facets.forEach((v,i)=>{set('pencil-body-'+i,v.body);set('pencil-wood-'+i,v.wood);set('pencil-tip-'+i,v.tip);$('pencil-body-'+i).setAttribute('fill',v.score>.45?'#c99a5f':v.score>-.1?'#b28248':'#987040');$('pencil-wood-'+i).setAttribute('fill',v.score>.45?'#d7b991':'#b9946d')});$('pencil-shadow').setAttribute('d',`M${pt(world(120,-91,-6.9))} L${pt(world(244,-73,-6.9))}`);$('pencil-shadow').setAttribute('stroke-width',Math.max(1.5,pr.sc*3));
- const unwind=s.unwind||0,alpha=1-smooth((unwind-.78)/.22);cable.style.opacity=alpha;
- // Two branches meeting at a shared lead, as a cable-management concept only.
- // Neither the image nor firmware description claims an inter-half USB data link.
- const junction=world(146,103,-5.8),left=P(118,50.3,5.3),right=R(173.5,50.3,5.3),l1=P(118,71,5.3),r1=R(173.5,71,5.3),l2=world(108,92,-5.8),r2=world(196,109,-5.8);
- const paths={left:`M${pt(left)} C${pt(l1)} ${pt(l2)} ${pt(junction)}`,right:`M${pt(right)} C${pt(r1)} ${pt(r2)} ${pt(junction)}`,lead:`M${pt(junction)} C${pt(world(127,130,-5.8))} ${pt(world(55,150,-5.8))} ${pt(world(10,185,-5.8))} S${pt(world(-15,245,-5.8))} ${pt(world(-35,310,-5.8))}`};
- for(const [name,d] of Object.entries(paths)){for(const suffix of ['shadow','main','highlight']){const path=$(`wire-${name}-${suffix}`);path.setAttribute('d',d);path.setAttribute('pathLength','100');const u=name==='lead'?smooth((unwind-.30)/.70):smooth(unwind/.85);path.setAttribute('stroke-dasharray',`0 ${u*100} ${100*(1-u)} 100`)}if(name!=='lead'){const path=$(`wire-${name}-main`),len=path.getTotalLength(),u=smooth(unwind/.85),a=path.getPointAtLength(len*u),b=path.getPointAtLength(Math.min(len,len*u+pr.sc*5));$(`usb-${name}`).setAttribute('d',`M${a.x} ${a.y} L${b.x} ${b.y}`);$(`usb-${name}`).style.opacity=1-smooth((unwind-.55)/.30)}}
+ const unwind=s.unwind||0,alpha=1-smooth((unwind-.78)/.22);cable.style.opacity=alpha*smooth((s.desk-.25)/.55);
+ // Independent connections: host USB-C to left controller, TRRS between inner side jacks.
+ // The exact mouth datums come from case/params.py (millimetres).
+ const usb=P(118,49.95,5.3),usbExit=P(118,70,5.3),jackL=P(134.55,-22,2.50),jackR=R(156.95,-22,2.50),bootL=P(145,-22,2.50),bootR=R(146.5,-22,2.50);
+ const midX=146, bow=18+13*(s.wireless||0);
+ const paths={lead:`M${pt(usb)} C${pt(usbExit)} ${pt(world(113,103,-5.5))} ${pt(world(72,125,-5.5))} S${pt(world(9,175,-5.5))} ${pt(world(-38,307,-5.5))}`,left:`M${pt(jackL)} L${pt(bootL)} C${pt(world(midX-9,-22-bow,-5.5))} ${pt(world(midX+9,-22-bow,-5.5))} ${pt(bootR)} L${pt(jackR)}`};
+ const retract=smooth(unwind/.94);
+ for(const [name,d] of Object.entries(paths)){
+  const u=name==='lead'?smooth((unwind-.13)/.87):retract;
+  const edge=name==='lead'?u:u*.5,visibleLength=name==='lead'?1-u:1-2*edge;
+  for(const suffix of ['shadow','main','highlight']){const path=$(`wire-${name}-${suffix}`);path.setAttribute('d',d);path.setAttribute('pathLength','100');path.setAttribute('stroke-dasharray',`0 ${edge*100} ${Math.max(0,visibleLength)*100} 200`);path.style.visibility=visibleLength>.001?'visible':'hidden'}
+ }
+ // Plug boots travel with the receding cable endpoints, not with the controller socket on the right.
+ const plug=(id,pathName,start,reverse,mm)=>{const path=$(`wire-${pathName}-main`),len=path.getTotalLength(),a=path.getPointAtLength(len*start),b=path.getPointAtLength(clamp(len*start+(reverse?-1:1)*pr.sc*mm,0,len)),el=$(id);el.setAttribute('d',`M${a.x} ${a.y} L${b.x} ${b.y}`);el.style.opacity=1-smooth((unwind-.55)/.38);};
+ plug('usb-left','lead',smooth((unwind-.13)/.87),false,7);
+ plug('trrs-left','left',retract*.5,false,5);
+ plug('usb-right','left',1-retract*.5,true,5);
 
 }
 function projectLegends(s,w,h){if(!w||!h)return;const pr=projection(s,w,h);drawDesk(s,w,h,pr);printLegends(s,w,h,pr);projectCallouts(s,w,h,pr)}
