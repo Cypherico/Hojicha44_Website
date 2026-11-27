@@ -36,3 +36,5 @@ V2 ASSET REBUILD (optional)
 From the site root, node render-source/export-geometry.js; then run render-source/bake.py, case-light.py, surfaces.py and material-map.py with Python (NumPy, SciPy, Numba, Pillow). The generated JS and image assets are already included; no build is needed to browse. The bake scripts use temporary files under /tmp.
 
 V2.1 refinement: complete translucent shell X-ray, routed KiCad copper segment artwork (pcb-traces.js), softer studio shading and more defined cap shoulders. Camera framing is virtual rather than resizing the drawing surface throughout the sound/desk transition. The new X-ray is intentionally composited from independent opaque depth-resolved renders to avoid z-fighting. See QA.txt for verification and limitations.
+
+V2.4 adds a 15th scene, the design statement, and refines legend rendering without changing firmware mappings or the 3D mesh.
