@@ -54,3 +54,5 @@ V2.12: Native scroll travel is 24% longer than V2.11. A critically damped presen
 V2.13: Entrance-specific optimization. The right half holds its angled pose while initially rising on the composited model layer, then smoothly rotates into the acoustic composition. The glass band retains its CAD-projected silhouette, inner magnification, localized shear and outer diffusion; the animated SVG noise filter has been removed and shadow filtering simplified. Mask dimensions and text layout offsets are cached. The V2.12 spring, scroll travel, geometry, materials and remaining chapters are unchanged.
 
 V2.14: Entrance polish. Fixed-pose compositing and cached silhouette; local optical masks, no mid-glide software refinement, earlier GPU target allocation, and unchanged-pixel shortcuts in the fallback rasterizer. No change to scene sequence or scroll physics. See QA.txt for measured limitations.
+
+V2.15: Entrance-only compositing optimization. The glass effect now uses a cached headline and localized optical textures instead of moving live SVG filters. Keyboard geometry and global scroll motion are unchanged. See QA.txt for benchmark limitations.

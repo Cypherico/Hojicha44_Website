@@ -94,39 +94,57 @@ function offsetHull(hull, radius){
  const norm=(p,q)=>{const dx=q[0]-p[0],dy=q[1]-p[1],l=Math.hypot(dx,dy)||1;return [sign*dy/l,-sign*dx/l]};
  return hull.map((p,i)=>{const a=norm(hull[(i+hull.length-1)%hull.length],p),b=norm(p,hull[(i+1)%hull.length]),d=Math.max(.25,1+a[0]*b[0]+a[1]*b[1]);return [p[0]+radius*(a[0]+b[0])/d,p[1]+radius*(a[1]+b[1])/d]});
 }
-let glassActive=false, glassSize='',glassTextCenters=null,glassPoseKey='',glassHullCache=null,glassBandKey='';
-const glassPaths=['glassRevealShape','glassKeepShape','glassMistOuter','glassMistInner','glassRimShape','glassDiffusion','glassPrism'].map($);
-const glassHeads=[glassText.querySelector('h2'),glassMist.querySelector('h2')];
+// Entrance optics: a small raster-composited optical patch, not three live SVG masks.
+// Cache the stationary headline, softened versions, and the optical silhouette.
+// No model frames are pre-rendered. The same 3D canvas remains in front.
+const optic=document.createElement('canvas');optic.id='flightOptics';optic.setAttribute('aria-hidden','true');optic.style.cssText='position:absolute;left:0;top:0;z-index:0;pointer-events:none;visibility:hidden;opacity:0;will-change:transform,opacity;contain:strict';stage.insertBefore(optic,$('modelWrap'));
+const oc=optic.getContext('2d',{alpha:true}),optSource=document.createElement('canvas'),optBlur=document.createElement('canvas'),optFine=document.createElement('canvas');
+const optTmp=document.createElement('canvas'),optMaskOuter=document.createElement('canvas'),optMaskInner=document.createElement('canvas'),optRim=document.createElement('canvas');
+let opticSourceKey='',opticPoseKey='',opticBounds=null,optD=1,opticShown=false;
+function paintStatement(w,h){
+ const d=Math.min(2,Math.max(1,devicePixelRatio||1)),key=[w,h,d].join('|');if(key===opticSourceKey)return;
+ opticSourceKey=key;opticPoseKey='';optD=d;
+ for(const c of [optSource,optBlur,optFine]){c.width=Math.round(w*d);c.height=Math.round(h*d)}
+ const c=optSource.getContext('2d');c.setTransform(d,0,0,d,0,0);
+ // CSS paper gradient uses a farthest-corner ellipse at 49% / 43%.
+ c.save();c.translate(w*.49,h*.43);const rx=w*.51*Math.SQRT2,ry=h*.57*Math.SQRT2;c.scale(rx,ry);const g=c.createRadialGradient(0,0,0,0,0,1);g.addColorStop(0,'#faf8ef');g.addColorStop(.45,'#e6e4d9');g.addColorStop(1,'#b9bdaf');c.fillStyle=g;c.fillRect(-2,-2,4,4);c.restore();
+ // Use the browser's actual wrapped line positions; no hard-coded phone line breaks.
+ const base=stage.getBoundingClientRect(),origin=glassOrig.getBoundingClientRect();
+ for(const el of glassOrig.querySelectorAll('h2 span')){
+  const style=getComputedStyle(el),node=el.firstChild;if(!node||node.nodeType!==3)continue;
+  c.font=`${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;c.fillStyle=style.color;c.textBaseline='alphabetic';c.textAlign='left';if('letterSpacing' in c)c.letterSpacing=style.letterSpacing;
+  const range=document.createRange(),lines=[];for(let i=0;i<node.length;i++){range.setStart(node,i);range.setEnd(node,i+1);const r=range.getBoundingClientRect();let line=lines.find(l=>Math.abs(l.top-r.top)<1);if(!line){line={top:r.top,left:r.left,text:''};lines.push(line)}line.text+=node.data[i];line.left=Math.min(line.left,r.left)}
+  const m=c.measureText('Hg'),ascent=m.fontBoundingBoxAscent||parseFloat(style.fontSize)*.9;
+  for(const l of lines)c.fillText(l.text,l.left-base.left,l.top-origin.top+ascent);
+ }
+ for(const [can,blur] of [[optBlur,4.7],[optFine,.65]]){const x=can.getContext('2d');x.filter=`blur(${blur*d}px)`;x.drawImage(optSource,0,0);x.filter='none'}
+}
+function cacheOpticPose(s,w,h){
+ const key=[w,h,s.az,s.el,s.space,s.zoom,s.focus,s.solo,s.wing,s.flightRoll,s.frameTop,s.frameBottom,s.extraTop,optD].join('|');if(key===opticPoseKey)return;
+ const pr=projection(s,w,h),theta=s.flightRoll*Math.PI/180,co=Math.cos(theta),si=Math.sin(theta),rot=p=>[w/2+(p[0]-w/2)*co-(p[1]-h/2)*si,h/2+(p[0]-w/2)*si+(p[1]-h/2)*co];
+ const hull=glassHull(glassVertices.map(v=>rot(pr.point(...v,1,0))));if(hull.length<3)return;
+ const mobile=w<701,band=mobile?13:24,outer=mobile?26:43,pad=outer+12,d=optD,x0=Math.floor(Math.min(...hull.map(p=>p[0]))-pad),y0=Math.floor(Math.min(...hull.map(p=>p[1]))-pad),x1=Math.ceil(Math.max(...hull.map(p=>p[0]))+pad),y1=Math.ceil(Math.max(...hull.map(p=>p[1]))+pad),bw=x1-x0,bh=y1-y0;
+ // Bucket allocation avoids resizing five backing stores for subpixel pose changes.
+ const W=Math.ceil(bw*d/64)*64,H=Math.ceil(bh*d/64)*64;for(const can of [optic,optTmp,optMaskOuter,optMaskInner,optRim]){if(can.width!==W)can.width=W;if(can.height!==H)can.height=H}optic.style.width=W/d+'px';optic.style.height=H/d+'px';
+ const path=new Path2D();hull.forEach((p,i)=>i?path.lineTo(p[0]-x0,p[1]-y0):path.moveTo(p[0]-x0,p[1]-y0));path.closePath();
+ // Smooth finite feather from cached layered strokes; no live SVG Gaussian filters.
+ function mask(can,r,feather){const c=can.getContext('2d');c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,W/d,H/d);c.lineJoin='round';c.strokeStyle='#fff';for(let j=10;j>=1;j--){const t=j/10;c.globalAlpha=.065+.12*(1-t);c.lineWidth=2*(r+feather*t);c.stroke(path)}c.globalAlpha=1;c.lineWidth=2*Math.max(1,r-feather*.34);c.stroke(path);c.fillStyle='#fff';c.fill(path)}
+ mask(optMaskOuter,outer-5,11);mask(optMaskInner,band-3,5);
+ const c=optRim.getContext('2d');c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,W/d,H/d);c.lineJoin='round';
+ for(let j=10;j>=1;j--){c.strokeStyle=`rgba(255,253,241,${.023+.018*(1-j/10)})`;c.lineWidth=2*(outer-4+j*.8);c.stroke(path)}
+ const grad=c.createLinearGradient(0,0,bw,bh);grad.addColorStop(0,'rgba(255,253,243,.48)');grad.addColorStop(.29,'rgba(247,247,237,.11)');grad.addColorStop(.57,'rgba(177,190,176,.17)');grad.addColorStop(1,'rgba(121,139,131,.30)');c.strokeStyle=grad;c.lineWidth=band*2;c.stroke(path);
+ const rim=new Path2D();offsetHull(hull,band*.86).forEach((p,i)=>i?rim.lineTo(p[0]-x0,p[1]-y0):rim.moveTo(p[0]-x0,p[1]-y0));rim.closePath();const light=c.createLinearGradient(0,0,bw,bh);light.addColorStop(0,'rgba(255,254,250,.92)');light.addColorStop(.42,'rgba(248,249,237,.54)');light.addColorStop(.72,'rgba(181,196,184,.42)');light.addColorStop(1,'rgba(255,249,232,.83)');c.strokeStyle=light;c.lineWidth=mobile?1.05:1.45;c.stroke(rim);
+ opticBounds={x0,y0,bw,bh,cx:(x0+x1)/2,cy:(y0+y1)/2};opticPoseKey=key;
+}
 function setFlightGlass(s,w,h,strength,y,alpha){
- if(strength<.015){if(glassActive){glass.style.display='none';glassOrig.style.mask='none';glassOrig.style.webkitMask='none';glassActive=false;}return}
- if(!glassActive){glass.style.display='block';glassOrig.style.mask='url(#glassKeep)';glassOrig.style.webkitMask='url(#glassKeep)';glassActive=true;}
- const size=w+'x'+h;if(glassSize!==size||!glassTextCenters){glassSize=size;glassTextCenters=glassHeads.map(node=>[node.offsetLeft,node.offsetTop]);for(const id of ['glassReveal','glassKeep','glassMist']){const mask=$(id);mask.setAttribute('width',w);mask.setAttribute('height',h);mask.querySelector('rect').setAttribute('width',w);mask.querySelector('rect').setAttribute('height',h);}}
- const poseKey=[w,h,s.az,s.el,s.space,s.zoom,s.focus,s.solo,s.wing,s.flightRoll,s.frameTop,s.frameBottom,s.extraTop].join('|');
- const toPath=pts=>'M'+pts.map(p=>p.map(v=>v.toFixed(1)).join(' ')).join('L')+'Z';
- if(glassPoseKey!==poseKey){
-   const pr=projection(s,w,h),theta=s.flightRoll*Math.PI/180,c=Math.cos(theta),sn=Math.sin(theta),rot=p=>[w/2+(p[0]-w/2)*c-(p[1]-h/2)*sn,h/2+(p[0]-w/2)*sn+(p[1]-h/2)*c];
-   const hull=glassHull(glassVertices.map(v=>rot(pr.point(...v,1,0))));if(hull.length<3)return;
-   glassHullCache={hull,x0:Math.min(...hull.map(p=>p[0])),x1:Math.max(...hull.map(p=>p[0])),y0:Math.min(...hull.map(p=>p[1])),y1:Math.max(...hull.map(p=>p[1])),cx:(Math.min(...hull.map(p=>p[0]))+Math.max(...hull.map(p=>p[0])))/2,cy:(Math.min(...hull.map(p=>p[1]))+Math.max(...hull.map(p=>p[1])))/2};
-   glassPoseKey=poseKey;glassBandKey='';const path=toPath(hull);for(const el of glassPaths)el.setAttribute('d',path);
- }
- const {hull,cx,cy:localY}=glassHullCache,cy=localY+y,mobile=w<701,band=(mobile?13:24)*(.78+.22*strength),outer=(mobile?26:43)*(.80+.20*strength);
- const bandKey=band.toFixed(2)+'|'+outer.toFixed(2);if(bandKey!==glassBandKey){glassBandKey=bandKey;
-   for(const id of ['glassKeepShape','glassMistOuter'])$(id).setAttribute('stroke-width',2*outer);
-   for(const id of ['glassRevealShape','glassMistInner','glassRimShape'])$(id).setAttribute('stroke-width',2*band);
-   $('glassDiffusion').setAttribute('stroke-width',2*outer);$('glassPrism').setAttribute('stroke-width',Math.max(5,band*.8));
-   $('glassOuterRim').setAttribute('d',toPath(offsetHull(hull,band*.86)));$('glassOuterRim').setAttribute('stroke-width',mobile?1.05:1.45);
- }
- const translate=`translate(0 ${y.toFixed(3)})`;for(const el of glassPaths)el.setAttribute('transform',translate);$('glassOuterRim').setAttribute('transform',translate);
- // The two positive masks are local. Keep enough padding for the complete
- // Gaussian tail, but don't allocate a full-screen filtered region for them.
- const pad=outer+40, bx=Math.max(0,glassHullCache.x0-pad),by=Math.max(0,glassHullCache.y0+y-pad),bw=Math.max(1,Math.min(w,glassHullCache.x1+pad)-bx),bh=Math.max(1,Math.min(h,glassHullCache.y1+y+pad)-by);
- for(const id of ['glassReveal','glassMist']){const mask=$(id);mask.setAttribute('x',bx);mask.setAttribute('y',by);mask.setAttribute('width',bw);mask.setAttribute('height',bh);}
-
- glassText.style.opacity=String(alpha);glassMist.style.opacity=String(alpha);
- // A local magnification/shear uses compositor transforms instead of regenerating a noise field.
- // Keep the diffused outer mask and optical rim from v2.12.
- for(let i=0;i<2;i++){const h2=glassHeads[i],pos=glassTextCenters[i],mag=i===0?.115:.023;h2.style.transformOrigin=`${cx-pos[0]}px ${cy-pos[1]}px`;h2.style.transform=`scale(${1+mag*strength}) skewX(${(i===0?-2.5:0)*strength}deg)`;}
- $('glassRim').style.opacity=String(strength);
+ if(strength<.015||alpha<.015){if(opticShown){optic.style.visibility='hidden';optic.style.opacity='0';opticShown=false}return}
+ paintStatement(w,h);cacheOpticPose(s,w,h);if(!opticBounds)return;
+ const {x0,y0,bw,bh,cx,cy}=opticBounds,d=optD,top=y0+y;optic.style.transform=`translate3d(${x0}px,${top}px,0)`;optic.style.opacity=String(clamp(strength*1.3)*alpha);if(!opticShown){opticShown=true;optic.style.visibility='visible'}
+ if(top>h||top+bh<0)return;
+ const W=optic.width,H=optic.height,tc=optTmp.getContext('2d');oc.setTransform(1,0,0,1,0,0);oc.clearRect(0,0,W,H);
+ function patch(src,mask,mag,skew){tc.setTransform(1,0,0,1,0,0);tc.globalCompositeOperation='source-over';tc.clearRect(0,0,W,H);tc.setTransform(d*mag,0,d*skew,d*mag,d*(cx-x0-mag*cx-skew*(cy+y)),d*(cy+y-top-mag*(cy+y)));tc.drawImage(src,0,0,w,h);tc.setTransform(1,0,0,1,0,0);tc.globalCompositeOperation='destination-in';tc.drawImage(mask,0,0);tc.globalCompositeOperation='source-over';oc.drawImage(optTmp,0,0)}
+ // Both source images are cached. Only two small masked blits and one rim blit move.
+ patch(optBlur,optMaskOuter,1+.023*strength,0);patch(optFine,optMaskInner,1+.115*strength,-.036*strength);oc.drawImage(optRim,0,0);
 }
 
 let previousStoryFrame='',fixedFlight=null;
@@ -134,7 +152,7 @@ const flightWrap=$('modelWrap');
 function flightComposite(raw,w,h,baseY){
  const modelY=baseY+h*(1-ease(raw/.81)),strength=ease((raw-.15)/.27)*(1-ease((raw-.72)/.25));
  flightWrap.style.transform=`translate3d(0%,${modelY}px,0) rotate(${state.flightRoll}deg)`;
- $('model').classList.toggle('flight-lit',strength>.035);
+ // No live drop-shadow filter during ascent: rim is baked into the optical layer.
  setFlightGlass(state,w,h,strength,modelY,1);
  renderRequest('hold');
 }
@@ -162,13 +180,13 @@ statementEl.style.opacity=statementAlpha;
 // Narrow, silhouette-derived optical rim. The typography is never distorted globally.
 const flightStrength=introIn&&!reduced?ease((raw-.15)/.27)*(1-ease((raw-.72)/.25)):0;
 const flightCanvas=$('model');
-flightCanvas.classList.toggle('flight-lit',flightStrength>.035);
+flightCanvas.classList.remove('flight-lit');
 statementEl.style.visibility=statementAlpha>.001&&(!introOut||raw>.001)?'visible':'hidden';statementEl.setAttribute('aria-hidden',statementAlpha<.5||(introOut&&raw<.65)?'true':'false');
 headline.style.transform=`translate3d(0,${introOut?-raw*H:0}px,0)`;
 headline.style.opacity=introOut?1:introIn?smooth((raw-.80)/.20):fade;
 if(introIn)svg.style.opacity=viewerLive?smooth((raw-.88)/.12):0;
 const open=amount('open');const frameTop=mix(a.top,b.top,t)+(mobile?3-state.desk*4:0),frameBottom=mix(a.bottom,b.bottom,t)+(mobile?3+open*23+state.desk*8:0);const wrap=$('modelWrap');state.frameTop=mix(frameTop*(1-state.desk)/100,.14,state.wing);state.frameBottom=mix(frameBottom/100,.14,state.wing);state.extraTop=frameTop*state.desk*stage.offsetHeight/100;wrap.style.top='0%';wrap.style.bottom='0%';wrap.style.left='0%';wrap.style.right=(mobile?0:open*37)+'%';if(introIn&&!reduced){const w=stage.clientWidth,h=stage.clientHeight;const destination={...state,az:b.az,el:b.el,space:b.space,focus:1,solo:1,wing:0,flightRoll:0,frameTop:(b.top+(mobile?3:0))/100,frameBottom:(b.bottom+(mobile?3:0))/100,extraTop:0};const endY=flightCenterY(destination,w,h),baseY=endY-flightCenterY(state,w,h);modelY=baseY+h*(1-ease(raw/.81));if(fixedNow)fixedFlight={key:fixedKey,w,h,baseY};}
-wrap.style.transform=`translate3d(${-amount('assembly')*(mobile?4:2)}%,${modelY}px,0) rotate(${state.flightRoll}deg)`;stage.classList.toggle('sound-scene',s.kind==='sound');$('soundlegend').style.opacity=mobile&&viewerLive?(introIn?smooth((raw-.88)/.12):Math.pow(amount('sound'),3)*fade):0;wrap.style.setProperty('--edge-fade',state.focus>.5?'clamp(22px,4vw,46px)':'clamp(14px,2.1vw,34px)');topbar.style.opacity=introOut?1:hero+end;topbar.style.visibility=(introOut?raw<1:hero+end>.02)?'visible':'hidden';topbar.style.transform=`translate3d(0,${introOut?-raw*H:0}px,0)`;const source=$('sourceflow'),signup=$('signup');source.style.opacity=open*fade;source.style.visibility=open>.05?'visible':'hidden';source.inert=open<.9;source.setAttribute('aria-hidden',open<.9?'true':'false');signup.style.opacity=end*fade;signup.style.visibility=end>.05?'visible':'hidden';signup.inert=end<.9;signup.setAttribute('aria-hidden',end<.9?'true':'false');if(open>.8&&typeof loadCommits==='function')loadCommits();const credits=$('credits');credits.style.opacity=end*fade;credits.style.visibility=end>.8?'visible':'hidden';setFlightGlass(state,stage.clientWidth,stage.clientHeight,flightStrength,modelY,statementAlpha);renderRequest(true);}
+wrap.style.transform=`translate3d(${-amount('assembly')*(mobile?4:2)}%,${modelY}px,0) rotate(${state.flightRoll}deg)`;stage.classList.toggle('sound-scene',s.kind==='sound');$('soundlegend').style.opacity=mobile&&viewerLive?(introIn?smooth((raw-.88)/.12):Math.pow(amount('sound'),3)*fade):0;wrap.style.setProperty('--edge-fade',state.focus>.5?'clamp(22px,4vw,46px)':'clamp(14px,2.1vw,34px)');topbar.style.opacity=introOut?1:hero+end;topbar.style.visibility=(introOut?raw<1:hero+end>.02)?'visible':'hidden';topbar.style.transform=`translate3d(0,${introOut?-raw*H:0}px,0)`;const source=$('sourceflow'),signup=$('signup');source.style.opacity=open*fade;source.style.visibility=open>.05?'visible':'hidden';source.inert=open<.9;source.setAttribute('aria-hidden',open<.9?'true':'false');signup.style.opacity=end*fade;signup.style.visibility=end>.05?'visible':'hidden';signup.inert=end<.9;signup.setAttribute('aria-hidden',end<.9?'true':'false');if(open>.8&&typeof loadCommits==='function')loadCommits();const credits=$('credits');credits.style.opacity=end*fade;credits.style.visibility=end>.8?'visible':'hidden';if(fixedNow&&raw<=.15){paintStatement(stage.clientWidth,stage.clientHeight);cacheOpticPose(state,stage.clientWidth,stage.clientHeight);}setFlightGlass(state,stage.clientWidth,stage.clientHeight,flightStrength,modelY,statementAlpha);renderRequest(true);}
 // Time-based critically damped presentation spring. Native scroll remains authoritative;
 // no intercepted wheel or touch events, no artificial double momentum on trackpads.
 // Exact integration avoids frame-rate-dependent oscillation, even in the CPU renderer.
