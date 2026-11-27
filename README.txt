@@ -19,3 +19,5 @@ Testing: headless Chromium with WebGL disabled, 1440x900 and 390x844 viewports. 
 Signup: deploy the extracted directory to Netlify, enable Forms detection and redeploy. The static form is declared in signup-form.html. Local preview does not collect email addresses. Configure subscriber handling and privacy disclosure before public launch.
 
 The WebAssembly C source is in render-source/raster.c. Rebuild using clang --target=wasm32 -O3 -fno-builtin -nostdlib -Wl,--no-entry -Wl,--export-memory -Wl,--export=__heap_base -Wl,--initial-memory=16777216 -Wl,--max-memory=268435456 raster.c -o raster.wasm, then base64-encode into raster.js as RASTER_WASM.
+
+Magnetic edition: the first actual model frame gates a joint 480 ms entrance. Native wheel/touch/keyboard gestures are followed by optional nearby scene settling; reverse pulls after a deliberate gesture are suppressed, reduced-motion disables this behavior. The acoustic cutaway uses exaggerated visual-only spacing (labelled on-screen). The encoder is a simplified dimension-matched proxy derived from the original GLB body, bushing and pin envelope, rather than a modified production part.
