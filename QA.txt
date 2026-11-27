@@ -1,7 +1,10 @@
-FINAL QA
+CYPHERICO V2 — VALIDATION NOTES
 
-65 sampled scroll positions (all 14 chapters at 1440x900, 1024x768 and 390x844, plus intermediate and reverse positions). No JavaScript exceptions reported. Both cables absent at hero and wireless stops; wired scene includes two additional depth-tested mesh groups. Local signup correctly displays preview-only message. Keymap bindings checked against config/hojicha44.keymap (mac_left variant). Actual email delivery and live GitHub API require deployment/network.
+The V1 final revised archive was retained unchanged. V2 is experimental.
+Native OpenGL ES 3.2 (Mesa llvmpipe): both vertex and fragment shaders compiled, linked and drew the assembled CAD scene without a GL error. This is native software OpenGL validation, not hardware-accelerated WebGL browser testing.
 
-Continuous scroll, desktop Chromium forced WebAssembly CPU, same 4-second scripted gesture between hero and wireless: previous Xray 51/51 completed draws forward/reverse; final 49/51. This corresponds to about 12 completed draws per second on this environment, not 60 FPS. Hardware WebGL was unavailable, including with software ANGLE flags, so GPU fidelity and performance are not certified. Headless browser blocks file navigation; tests used the same HTML with local JS assets inlined.
+Browser tests: Chromium with WebGL disabled, inlined local assets (browser navigation to file/localhost was blocked by environment policy). 1440×900: all 14 chapter stops; 390×844: 9 representative stops; reverse navigation to hero on both sizes. No JS page errors reported. On returning to hero wireAlpha=0 and unwind=1; no cable draw groups remain. Form submission not live-tested; Netlify activation remains necessary.
 
-USB and TRRS plug models are illustrative, not fit-validated cable CAD. TRRS service-link precautions remain in README.
+Five-second scripted continuous scroll (same desktop viewport and software renderer): V1 51 completed 3D frames / 5.017 seconds; V2 43 / 5.011 seconds. V2 mobile 116 / 5.006 seconds. These are environment-specific completed draw counts, not a prediction of hardware GPU performance. V2 trades some CPU fallback speed for new shading and textures.
+
+Limitations: this is a physically inspired real-time render, not full photorealistic ray-traced global illumination. The keycap legends remain crown-projected overlays, the cutaway remains explanatory, some electronics remain proxies, foam is optional. The native browser shader's hardware performance and production mailing-list submissions are unverified.

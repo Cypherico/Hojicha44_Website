@@ -1,9 +1,19 @@
-CYPHERICO / HOJICHA44 — FINAL QA EDITION
+CYPHERICO / HOJICHA44 — V2 / STUDIO MATERIAL EXPERIMENT
 
 Extract all files together and open index.html in a modern browser. No build or CDN is required for the animation.
 
+V2 MATERIAL AND LIGHTING UPGRADE
+This is a separate experimental edition; the final revised V1 ZIP remains unchanged.
+- All animation still uses the original V1 CAD-derived indexed geometry. No pre-rendered motion sequence, motion blur or interpolated screenshots.
+- Offline ray/triangle intersection bake: 20 cosine-weighted hemisphere visibility rays and up to 8 soft-key visibility rays per vertex, per assembled half. Baked visibility is relaxed continuously in the acoustic cutaway and exploded view.
+- Separate cover visibility maps from 24 projected key-light directions, derived from the cap and dial geometry. These are approximate soft shadows, not full global illumination.
+- WebGL2: linear-light material shading, microfacet highlight, broad studio reflection lobes, Fresnel response, triplanar mip-filtered procedural height/roughness textures and antialiasing. The PBT, sintered case and anodized metal material descriptions follow the supplied project render scripts. These are real-time approximations, not a Cycles path-traced render.
+- CPU fallback: baked lighting, cover shadows, material colors, and simplified per-vertex shading. It does not implement the same per-pixel reflection/micro-normal shader as WebGL.
+- Projected case-silhouette ground shadows, textured desk surface and woven mat. The shadow silhouettes and texture assets are generated offline, but the product, cables and camera still move in real time.
+- Fourteen scroll chapters, original GitHub links, contact form and revised final copy are retained. Bright material palette and hero camera elevation have been refined.
+
 RENDERING
-- Actual CAD-derived indexed geometry (approximately 276,000 triangles). Normal product scenes use a single opaque depth-tested render, with no dynamic shadow pass, motion blur, precomputed frames or transparency stencil tricks.
+- Actual CAD-derived indexed geometry (approximately 276,000 triangles). Normal product scenes use a single opaque depth-tested render, with no dynamic shadow-map pass, motion blur, precomputed frames or transparency stencil tricks.
 - Acoustic transition: two live opaque views, rendered independently with the same moving camera, then composited in premultiplied alpha (WebGL) or weighted straight alpha (CPU). Broad continuous elliptical falloff on the cutaway, not a hard rectangular opacity mask. The lower assembly cannot be overwritten by partially transparent exterior triangles. The physical sectional cuts on the case are illustrative: the front wall is removed above the floor to expose the suspended plate and pads.
 - WebGL2 uses native antialiasing. The WebAssembly fallback rasterizes geometry directly; it is slower and its silhouette smoothing is approximate. During the acoustic transition there are two geometry passes; elsewhere only one. Browser/device FPS may vary.
 - Debug: window.cyphericoRenderStats reports active renderer, triangle/group count, pass count, completed render count and latest CPU-side frame duration. It does not report GPU completion time.
@@ -21,3 +31,6 @@ Deploy the extracted directory to Netlify, enable Forms detection, set window.CY
 
 BUILD
 WebAssembly source: render-source/raster.c. Rebuild with clang --target=wasm32 -O3 -fno-builtin -nostdlib -Wl,--no-entry -Wl,--export-memory -Wl,--export=__heap_base -Wl,--initial-memory=16777216 -Wl,--max-memory=268435456 raster.c -o raster.wasm. Base64 encode binary into raster.js as RASTER_WASM.
+
+V2 ASSET REBUILD (optional)
+From the site root, node render-source/export-geometry.js; then run render-source/bake.py, case-light.py, surfaces.py and material-map.py with Python (NumPy, SciPy, Numba, Pillow). The generated JS and image assets are already included; no build is needed to browse. The bake scripts use temporary files under /tmp.
