@@ -44,3 +44,5 @@ V2.5: The opening hero and design statement translate with scroll distance, foll
 V2.8: Narrow silhouette-based optical rim and downward-facing thumb cluster during introductory rise. No global text distortion.
 
 V2.9 entrance: right-facing single-half pose with thumb cluster down. Localized glass-inspired optical band follows the projected convex silhouette of the CAD-derived mesh (328 hull vertices); a masked, smoothly displaced copy of the introductory statement produces local refraction. The keyboard stays sharp; the remainder of the statement is unaffected. No new 3D rendering passes. This is an optical approximation rather than ray-traced refraction.
+
+V2.10: Entrance now follows a monotonic projected-centre trajectory to the acoustic composition, with a stronger, localized diffused glass silhouette. No geometry, lighting or later scene changes.

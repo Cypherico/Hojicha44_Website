@@ -21,3 +21,5 @@ V2.7: Single right-half entrance, same half as acoustic cutaway. Camera yaw/elev
 V2.8: Removed the global text displacement and broad atmospheric lens. Narrow alpha-silhouette highlights and short shadows create a glass-inspired rim only during the single-half rise; no physical refraction is simulated. Reversed the screen-space roll so the thumb cluster points downward. Nine sampled opening positions and reverse return checked at 1440x900 and 390x844 in Chromium/WASM, no page errors. Hardware WebGL and continuous-scroll FPS not measured. Other chapters unchanged.
 
 V2.9: Chromium/WASM desktop 1440x900 and phone 390x844 checked at introductory movement 0.50, 0.63, 0.85, settled acoustic chapter and return to hero; no page errors. Inspected the actual localized refraction on desktop and phone. Continuous-scroll FPS and Safari/physical GPU behavior remain unverified.
+
+V2.10 QA: JavaScript syntax check passed; Chromium software-renderer desktop 1440x900 and mobile 390x844 sampled entrance at 45%, 57%, 68%, 82%, 95%, settled acoustic view, reverse 57%, and hero. No page errors. Hardware WebGL and continuous-scroll FPS not benchmarked.
