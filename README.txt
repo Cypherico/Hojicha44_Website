@@ -40,3 +40,5 @@ V2.1 refinement: complete translucent shell X-ray, routed KiCad copper segment a
 V2.4 adds a 15th scene, the design statement, and refines legend rendering without changing firmware mappings or the 3D mesh.
 
 V2.5: The opening hero and design statement translate with scroll distance, followed by the keyboard rising in front of the statement. The statement then fades and the acoustic title and labels appear. No mesh, copy or legend changes.
+
+V2.8: Narrow silhouette-based optical rim and downward-facing thumb cluster during introductory rise. No global text distortion.

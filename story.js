@@ -68,7 +68,7 @@ function drawDesk(s,w,h,pr){if((s.desk||0)<.002){desk.style.display='none';cable
 
 }
 function projectGroundShadow(s,w,h,pr,half,prefix,z){const x=half===0?-50:119,y=-91;const o=pr.point(x,y,z,half),a=pr.point(x+1,y,z,half),b=pr.point(x,y+1,z,half);$(prefix+half).setAttribute('transform',`matrix(${a[0]-o[0]} ${a[1]-o[1]} ${b[0]-o[0]} ${b[1]-o[1]} ${o[0]} ${o[1]})`)}
-function projectLegends(s,w,h){if(!w||!h)return;const pr=projection(s,w,h);const sh=$('studio-shadows');sh.setAttribute('viewBox',`0 0 ${w} ${h}`);sh.style.opacity=(1-s.desk)*(1-s.focus)*(1-s.explode/100)*(1-s.stack)*.8*(s.solo?0:1)*(1-.66*(s.wing||0));for(let half=0;half<2;half++)projectGroundShadow(s,w,h,pr,half,'studio-shadow-',-6.7);if((s.wing||0)>.001){const el=$('flightLens1');el.style.left='50%';el.style.top='50%';el.style.width=`${Math.min(w*.94,pr.sc*245)}px`;el.style.height=`${Math.min(h*.79,pr.sc*178)}px`;el.style.transform=`translate(-50%,-50%) rotate(${s.flightRoll-10}deg)`;}drawDesk(s,w,h,pr);printLegends(s,w,h,pr);projectCallouts(s,w,h,pr)}
+function projectLegends(s,w,h){if(!w||!h)return;const pr=projection(s,w,h);const sh=$('studio-shadows');sh.setAttribute('viewBox',`0 0 ${w} ${h}`);sh.style.opacity=(1-s.desk)*(1-s.focus)*(1-s.explode/100)*(1-s.stack)*.8*(s.solo?0:1)*(1-.66*(s.wing||0));for(let half=0;half<2;half++)projectGroundShadow(s,w,h,pr,half,'studio-shadow-',-6.7);drawDesk(s,w,h,pr);printLegends(s,w,h,pr);projectCallouts(s,w,h,pr)}
 let visible=-1,scheduled=false;const stage=$('stage'),envs=[...document.querySelectorAll('.env')],topbar=document.querySelector('.topbar');
 function showCopy(i){if(visible===i)return;visible=i;const s=scenes[i];$('headline').className='headline '+s.kind;stage.classList.toggle('end',s.kind==='end');for(const [id,k] of [['eyebrow','eyebrow'],['title','title'],['subtitle','sub']]){$(id).textContent=s[k];$(id).style.display=s[k]?'':'none'}if(s.layer!==undefined)setLayer(s.layer);calloutKind=s.kind;if(!viewerLive){$('fallback').src='assets/'+(s.explode?'exploded-bright.webp':s.layer!==undefined?'top-bright.webp':s.finish==='dark'?'hero-dark.webp':'hero-bright.webp')}}
 // Scroll travel in viewport units: deliberate plateaus, followed by a C2-continuous transition.
@@ -83,7 +83,7 @@ function update(){scheduled=false;let [n,t,raw]=scrollMoment();if(reduced){t=t<.
 state.wing=introIn&&!reduced?ease(raw/.24)*(1-ease((raw-.60)/.34)):0;
 state.solo=introIn?1:0;
 if(introIn&&!reduced){const entry=1-ease((raw-.60)/.40);state.az=mix(state.az,1.12,entry);state.el=mix(state.el,.36,entry);}
-state.flightRoll=state.wing*(mobile?39:50);
+state.flightRoll=state.wing*(mobile?-37:-48);
 state.light=blend(a.light,b.light,t);state.finish=s.finish;state.materials={};for(const [j,k] of ['case','cap','knob'].entries()){state.materials[k]=[blend(rgb(finishes[a.finish][j]),rgb(finishes[b.finish][j]),t),j===2?1:0,j===2?.39:j===0?.66:.36,j===0?1:j===1?2:0]};state.materials.foam=[rgb('#4c4a45'),0,.96,3];state.materials.gasket=[blend(rgb('#3c443a'),rgb('#b47c4c'),amount('sound')*.95),0,.95,0];envs.forEach((e,k)=>e.style.opacity=(a.env===b.env?(k===a.env?1:0):a.env<b.env?(k===a.env?1:k===b.env?deskBlend:0):(k===b.env?1:k===a.env?1-deskBlend:0)));
 const ink=blend(rgb(a.dark?'#f0f1e8':'#272c26'),rgb(b.dark?'#f0f1e8':'#272c26'),t);stage.style.setProperty('--ink',hex(ink));stage.style.setProperty('--muted',hex(blend(rgb(a.dark?'#c4d0c4':'#555d50'),rgb(b.dark?'#c4d0c4':'#555d50'),t)));let alpha=(a.layer!==undefined?1-t:0)+(b.layer!==undefined?t:0);if(a.layer!==undefined&&b.layer!==undefined&&a.layer!==b.layer)alpha=fade;legendRoot.style.opacity=viewerLive?alpha*smooth((state.el-1.12)/.40):0;svg.style.opacity=viewerLive?Math.pow(annot,2)*fade:0;$('shadow').style.opacity=.14*(1-state.explode/100)*(1-state.focus)*(1-state.stack)*(1-state.desk);const end=amount('end'),hero=amount('hero');// Intro: translate the hero and incoming typography by the actual document travel.
 // The next composition enters from below, above the typography in stacking order.
@@ -95,11 +95,11 @@ const modelY=introOut?-raw*H:introIn?(raw<.60?mix(1,-lift,ease(raw/.60)):mix(-li
 $('modelWrap').style.opacity=1-end*.07;
 statementEl.style.transform=`translate3d(0,${statementY}px,0)`;
 statementEl.style.opacity=statementAlpha;
-// Local optical diffusion lives behind the actual model. No frame blending.
-const flight=$('flightAtmosphere'),flightStrength=state.wing*ease((raw-.16)/.23)*(1-ease((raw-.67)/.22));
-flight.style.opacity=flightStrength*.90;flight.style.visibility=flightStrength>.001?'visible':'hidden';
-flight.style.transform=`translate3d(0,${modelY}px,0)`;
-const warp=flightStrength*(mobile?23:49);$('flightDisplacement').setAttribute('scale',warp.toFixed(2));statementEl.querySelector('h2').style.filter=warp>.5?'url(#flightRefraction)':'none';const fdx=flightStrength*(mobile?5:13);statementEl.style.setProperty('--flight-x',`${fdx}px`);statementEl.style.setProperty('--flight-mid',`${-fdx*.7}px`);statementEl.style.setProperty('--flight-end',`${fdx*.45}px`);statementEl.style.setProperty('--flight-sx',String(1+flightStrength*.045));statementEl.style.setProperty('--flight-skew',`${flightStrength*3.5}deg`);statementEl.style.setProperty('--flight-skew-rev',`${-flightStrength*2.8}deg`);statementEl.style.visibility=statementAlpha>.001&&(!introOut||raw>.001)?'visible':'hidden';statementEl.setAttribute('aria-hidden',statementAlpha<.5||(introOut&&raw<.65)?'true':'false');
+// Narrow, silhouette-derived optical rim. The typography is never distorted globally.
+const flightStrength=state.wing*ease((raw-.16)/.23)*(1-ease((raw-.67)/.22));
+const flightCanvas=$('model');
+flightCanvas.style.filter=flightStrength>.01?`drop-shadow(-1px -1px 0px rgba(255,253,240,${(.84*flightStrength).toFixed(3)})) drop-shadow(2px 1px 0px rgba(255,255,247,${(.62*flightStrength).toFixed(3)})) drop-shadow(0px 0px 2px rgba(255,255,242,${(.72*flightStrength).toFixed(3)})) drop-shadow(0px 2px 3px rgba(53,65,57,${(.27*flightStrength).toFixed(3)}))`:'none';
+statementEl.style.visibility=statementAlpha>.001&&(!introOut||raw>.001)?'visible':'hidden';statementEl.setAttribute('aria-hidden',statementAlpha<.5||(introOut&&raw<.65)?'true':'false');
 headline.style.transform=`translate3d(0,${introOut?-raw*H:0}px,0)`;
 headline.style.opacity=introOut?1:introIn?smooth((raw-.80)/.20):fade;
 if(introIn)svg.style.opacity=viewerLive?smooth((raw-.88)/.12):0;
