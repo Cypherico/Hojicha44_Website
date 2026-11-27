@@ -16,7 +16,7 @@ const scenes=[
 {kind:'finish',eyebrow:'Planned colours',title:'Sage.',sub:'',env:4,az:-.36,el:.81,space:42,zoom:1.24,explode:0,finish:'sage',light:[1.02,1.05,.95],top:25,bottom:8},
 {kind:'finish',eyebrow:'Planned colours',title:'Hojicha.',sub:'',env:5,az:.12,el:.52,space:30,zoom:1.30,explode:0,finish:'tea',light:[1.12,1,.87],top:25,bottom:8},
 {kind:'open',eyebrow:'Open source',title:'Make it yours.',sub:'One shared specification. Generated layout, plate, case and ZMK keymap. Modify the parameters, rebuild the parts, and share your improvements.',env:2,az:.18,el:1.17,space:38,zoom:1.13,explode:0,finish:'cream',light:[1,1.02,1],top:34,bottom:14},
-{kind:'end',eyebrow:'Hojicha44',title:'Coming soon.',sub:'Open by design. Tuned for sound.',env:6,az:-.28,el:.75,space:30,zoom:1.00,explode:0,finish:'cream',light:[.94,.98,.92],dark:true,top:32,bottom:37}
+{kind:'end',eyebrow:'Hojicha44',title:'Coming soon.',sub:'',env:6,az:-.28,el:.75,space:30,zoom:1.00,explode:0,finish:'cream',light:[.94,.98,.92],dark:true,top:32,bottom:37}
 ];
 layers.push({code:'L3 · Adjust',l:['·','Boot','Reset','BT clr',...Array(18).fill('·')],r:Array(22).fill('·')});
 const legendRoot=$('legends'),legendObjects=MODEL.objects.filter(o=>o[2]==='cap');let layerNow=-1;
