@@ -148,7 +148,7 @@ const oc=optic.getContext('2d',{alpha:true}),optPaper=document.createElement('ca
 const optTmp=document.createElement('canvas'),optMaskOuter=document.createElement('canvas'),optMaskInner=document.createElement('canvas'),optRim=document.createElement('canvas');
 let opticSourceKey='',opticPoseKey='',opticBounds=null,optD=1,opticShown=false;
 function paintStatement(w,h){
- const d=Math.min(2,Math.max(1,devicePixelRatio||1)),key=[w,h,d].join('|');if(key===opticSourceKey)return;
+ const d=Math.min(2,Math.max(1,devicePixelRatio||1),Math.max(1,Math.sqrt(2400000/(w*h)))),key=[w,h,d].join('|');if(key===opticSourceKey)return;
  opticSourceKey=key;opticPoseKey='';optD=d;
  for(const c of [optPaper,optSource,optBlur,optFine]){c.width=Math.round(w*d);c.height=Math.round(h*d)}
  const c=optSource.getContext('2d');c.setTransform(d,0,0,d,0,0);
@@ -161,7 +161,7 @@ function paintStatement(w,h){
   c.font=`${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;c.fillStyle=style.color;c.textBaseline='alphabetic';c.textAlign='left';if('letterSpacing' in c)c.letterSpacing=style.letterSpacing;
   const range=document.createRange(),lines=[];for(let i=0;i<node.length;i++){range.setStart(node,i);range.setEnd(node,i+1);const r=range.getBoundingClientRect();let line=lines.find(l=>Math.abs(l.top-r.top)<1);if(!line){line={top:r.top,left:r.left,text:''};lines.push(line)}line.text+=node.data[i];line.left=Math.min(line.left,r.left)}
   const m=c.measureText('Hg'),ascent=m.fontBoundingBoxAscent||parseFloat(style.fontSize)*.9;
-  c.globalAlpha=.83;for(const l of lines)c.fillText(l.text,l.left-base.left,l.top-origin.top+ascent-Math.min(32,h*.035));c.globalAlpha=1;
+  c.globalAlpha=1;for(const l of lines)c.fillText(l.text,l.left-base.left,l.top-origin.top+ascent);
  }
  for(const [can,blur] of [[optBlur,4.7],[optFine,.65]]){const x=can.getContext('2d');x.filter=`blur(${blur*d}px)`;x.drawImage(optSource,0,0);x.filter='none'}
 }
@@ -188,7 +188,7 @@ function setFlightGlass(s,w,h,strength,y,alpha){
  const {x0,y0,bw,bh,cx,cy}=opticBounds,d=optD,top=y0+y;optic.style.transform=`translate3d(${x0}px,${top}px,0)`;optic.style.opacity=String(clamp(strength*1.3)*alpha);if(!opticShown){opticShown=true;optic.style.visibility='visible'}
  if(top>h||top+bh<0)return;
  const W=optic.width,H=optic.height,tc=optTmp.getContext('2d');oc.setTransform(1,0,0,1,0,0);oc.clearRect(0,0,W,H);
- function patch(src,mask,mag,skew){tc.setTransform(1,0,0,1,0,0);tc.globalCompositeOperation='source-over';tc.clearRect(0,0,W,H);tc.setTransform(d*mag,0,d*skew,d*mag,d*(cx-x0-mag*cx-skew*(cy+y)),d*(cy+y-top-mag*(cy+y)));tc.drawImage(optPaper,0,0,w,h);if(washProgress>0){const top=h*(1-1.34*washProgress),g=tc.createLinearGradient(0,top,0,top+h*.34);g.addColorStop(0,'rgba(215,209,197,0)');g.addColorStop(.25,'rgba(215,209,197,.16)');g.addColorStop(.65,'rgba(215,209,197,.73)');g.addColorStop(1,'#d7d1c5');tc.fillStyle=g;tc.fillRect(0,Math.max(0,top),w,Math.max(0,h-Math.max(0,top)))}tc.drawImage(src,0,0,w,h);tc.setTransform(1,0,0,1,0,0);tc.globalCompositeOperation='destination-in';tc.drawImage(mask,0,0);tc.globalCompositeOperation='source-over';oc.drawImage(optTmp,0,0)}
+ function patch(src,mask,mag,skew){tc.setTransform(1,0,0,1,0,0);tc.globalCompositeOperation='source-over';tc.clearRect(0,0,W,H);tc.setTransform(d*mag,0,d*skew,d*mag,d*(cx-x0-mag*cx-skew*(cy+y)),d*(cy+y-top-mag*(cy+y)));tc.drawImage(optPaper,0,0,w,h);if(washProgress>0){const top=h*(1-1.34*washProgress),g=tc.createLinearGradient(0,top,0,top+h*.34);g.addColorStop(0,'rgba(215,209,197,0)');g.addColorStop(.25,'rgba(215,209,197,.16)');g.addColorStop(.65,'rgba(215,209,197,.73)');g.addColorStop(1,'#d7d1c5');tc.fillStyle=g;tc.fillRect(0,Math.max(0,top),w,Math.max(0,h-Math.max(0,top)))}tc.globalAlpha=1-.17*recessionProgress;tc.drawImage(src,0,-Math.min(32,h*.035)*recessionProgress,w,h);tc.globalAlpha=1;tc.setTransform(1,0,0,1,0,0);tc.globalCompositeOperation='destination-in';tc.drawImage(mask,0,0);tc.globalCompositeOperation='source-over';oc.drawImage(optTmp,0,0)}
  // Both source images are cached. Only two small masked blits and one rim blit move.
  patch(optBlur,optMaskOuter,1+.023*strength,0);patch(optFine,optMaskInner,1+.115*strength,-.036*strength);oc.drawImage(optRim,0,0);
 }
@@ -208,10 +208,14 @@ function arrivalCue(n,raw,w,h){
  if(active)setStyle(arrivalWash,'transform',`translate3d(0,${(1-washProgress)*100}%,0)`);
 }
 
-function statementRecession(raw,h){
- const p=reduced?0:ease(raw/.15),el=$('designStatement');
- el.style.transform=`translate3d(0,${-Math.min(32,h*.035)*p}px,0)`;
- el.style.opacity=String(1-.17*p);
+// Let the colour lead; the text retreats just before the model enters, and
+// reaches its final position shortly before the model's ascent ends at .81.
+let recessionProgress=0;
+function statementRecession(raw,h,alpha=1){
+ const p=reduced?0:ease((raw-.08)/.68),el=$('designStatement');
+ recessionProgress=p;
+ setStyle(el,'transform',`translate3d(0,${-Math.min(32,h*.035)*p}px,0)`);
+ setStyle(el,'opacity',alpha*(1-.17*p));
 }
 function flightComposite(raw,w,h,baseY){
  statementRecession(raw,h);
@@ -242,7 +246,7 @@ const statementY=introOut?(1-introProgress)*H:0;
 let modelY=introOut?-introProgress*H:introIn?(1-ease(raw/.81))*H:0;
 $('modelWrap').style.opacity=1-end*.07;
 statementEl.style.transform=`translate3d(0,${statementY}px,0)`;
-statementEl.style.opacity=statementAlpha;if(introIn&&!reduced){statementRecession(raw,H);statementEl.style.opacity=statementAlpha*(1-.17*ease(raw/.15));}
+statementEl.style.opacity=statementAlpha;if(introIn&&!reduced){statementRecession(raw,H,statementAlpha);}else recessionProgress=0;
 // Narrow, silhouette-derived optical rim. The typography is never distorted globally.
 const flightStrength=introIn&&!reduced?ease((raw-.15)/.27)*(1-ease((raw-.72)/.25)):0;
 const flightCanvas=$('model');

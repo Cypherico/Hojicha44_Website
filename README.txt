@@ -60,3 +60,5 @@ V2.15: Entrance-only compositing optimization. The glass effect now uses a cache
 V2.23: scroll distance is 3.5x V2.22. The full-width beige wash anticipates the keyboard with independent easing and resolves into the original solid gasket background. To adjust scroll travel, edit travelScale in story.js.
 
 V2.24: Contribution flow now has its own one-way fade, with a stable local ink palette. Opening hold and acceleration ramp halved; the extended scroll travel and remaining motion curves are unchanged. See QA.txt for audit details.
+
+V2.25: statement recession now begins at 8% and ends at 76% of entrance travel, with the keyboard reaching its final vertical placement at 81%. Optical lettering tracks the live text position and opacity. Aspect-aware moving pixel budgets and a limited sustained-slow-frame resolution downshift are used in both rendering backends; full-quality stationary views remain unchanged. See QA.txt for measured results.
