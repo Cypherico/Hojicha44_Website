@@ -94,16 +94,20 @@ function offsetHull(hull, radius){
  const norm=(p,q)=>{const dx=q[0]-p[0],dy=q[1]-p[1],l=Math.hypot(dx,dy)||1;return [sign*dy/l,-sign*dx/l]};
  return hull.map((p,i)=>{const a=norm(hull[(i+hull.length-1)%hull.length],p),b=norm(p,hull[(i+1)%hull.length]),d=Math.max(.25,1+a[0]*b[0]+a[1]*b[1]);return [p[0]+radius*(a[0]+b[0])/d,p[1]+radius*(a[1]+b[1])/d]});
 }
-let glassActive=false;
+let glassActive=false, glassSize='',glassTextCenters=null;
+const glassPaths=['glassRevealShape','glassKeepShape','glassMistOuter','glassMistInner','glassRimShape','glassDiffusion','glassPrism'].map($);
+const glassHeads=[glassText.querySelector('h2'),glassMist.querySelector('h2')];
 function setFlightGlass(s,w,h,strength,y,alpha){
- if(strength<.015){if(glassActive){glass.style.display='none';glassOrig.style.mask='none';glassOrig.style.webkitMask='none';glassActive=false;}return}glassActive=true;
+ if(strength<.015){if(glassActive){glass.style.display='none';glassOrig.style.mask='none';glassOrig.style.webkitMask='none';glassActive=false;}return}
+ if(!glassActive){glass.style.display='block';glassOrig.style.mask='url(#glassKeep)';glassOrig.style.webkitMask='url(#glassKeep)';glassActive=true;}
+ const size=w+'x'+h;if(glassSize!==size||!glassTextCenters){glassSize=size;glassTextCenters=glassHeads.map(node=>[node.offsetLeft,node.offsetTop]);for(const id of ['glassReveal','glassKeep','glassMist']){const mask=$(id);mask.setAttribute('width',w);mask.setAttribute('height',h);mask.querySelector('rect').setAttribute('width',w);mask.querySelector('rect').setAttribute('height',h);}}
  const pr=projection(s,w,h),theta=s.flightRoll*Math.PI/180,c=Math.cos(theta),sn=Math.sin(theta),rot=p=>[w/2+(p[0]-w/2)*c-(p[1]-h/2)*sn,h/2+(p[0]-w/2)*sn+(p[1]-h/2)*c+y];
- for(const id of ['glassReveal','glassKeep','glassMist']){const mask=$(id);mask.setAttribute('width',w);mask.setAttribute('height',h);mask.querySelector('rect').setAttribute('width',w);mask.querySelector('rect').setAttribute('height',h);}
+
  const hull=glassHull(glassVertices.map(v=>rot(pr.point(...v,1,0))));if(hull.length<3)return;
  const cx=(Math.min(...hull.map(p=>p[0]))+Math.max(...hull.map(p=>p[0])))/2,cy=(Math.min(...hull.map(p=>p[1]))+Math.max(...hull.map(p=>p[1])))/2;
  const toPath=pts=>'M'+pts.map(p=>p.map(v=>v.toFixed(1)).join(' ')).join('L')+'Z';
  const path=toPath(hull),mobile=w<701,band=(mobile?13:24)*(.78+.22*strength),outer=(mobile?26:43)*(.80+.20*strength);
- for(const id of ['glassRevealShape','glassKeepShape','glassMistOuter','glassMistInner','glassRimShape','glassDiffusion','glassPrism'])$(id).setAttribute('d',path);
+ for(const el of glassPaths)el.setAttribute('d',path);
  for(const id of ['glassKeepShape','glassMistOuter'])$(id).setAttribute('stroke-width',2*outer);
  for(const id of ['glassRevealShape','glassMistInner'])$(id).setAttribute('stroke-width',2*band);
  $('glassRimShape').setAttribute('stroke-width',2*band);
@@ -111,16 +115,17 @@ function setFlightGlass(s,w,h,strength,y,alpha){
  $('glassPrism').setAttribute('stroke-width',Math.max(5,band*.8));
  $('glassOuterRim').setAttribute('d',toPath(offsetHull(hull,band*.86)));
  $('glassOuterRim').setAttribute('stroke-width',mobile?1.05:1.45);
- $('glassWarp').setAttribute('scale',String((mobile?9:15)*strength));
- glass.style.display='block';glass.style.opacity='1';glassText.style.opacity=String(alpha);glassMist.style.opacity=String(alpha);
- for(const [node,mag] of [[glassText,.105],[glassMist,.023]]){const h2=node.querySelector('h2');h2.style.transformOrigin=`${cx-h2.offsetLeft}px ${cy-h2.offsetTop}px`;h2.style.transform=`scale(${1+mag*strength})`;}
- glassOrig.style.mask='url(#glassKeep)';glassOrig.style.webkitMask='url(#glassKeep)';$('glassRim').style.opacity=String(strength);
+ glassText.style.opacity=String(alpha);glassMist.style.opacity=String(alpha);
+ // A local magnification/shear uses compositor transforms instead of regenerating a noise field.
+ // Keep the diffused outer mask and optical rim from v2.12.
+ for(let i=0;i<2;i++){const h2=glassHeads[i],pos=glassTextCenters[i],mag=i===0?.115:.023;h2.style.transformOrigin=`${cx-pos[0]}px ${cy-pos[1]}px`;h2.style.transform=`scale(${1+mag*strength}) skewX(${(i===0?-2.5:0)*strength}deg)`;}
+ $('glassRim').style.opacity=String(strength);
 }
 
 let previousStoryFrame='';
 function update(){scheduled=false;let [n,t,raw]=scrollMoment();if(reduced){t=t<.5?0:1;raw=t}const cue=$('scrollcue');const cueOpacity=String(1-smooth(scrollY/70));if(cue.style.opacity!==cueOpacity)cue.style.opacity=cueOpacity;const storyFrame=[n,raw,innerWidth,innerHeight,devicePixelRatio||1,viewerLive].join('|');if(storyFrame===previousStoryFrame)return;previousStoryFrame=storyFrame;const introOut=n===0,introIn=n===1;if(introIn&&!reduced)t=ease((raw-.59)/.41);const a=scenes[n],b=scenes[n+1],i=t<.5?n:n+1,s=scenes[i];showCopy(i);const fade=reduced?1:1-.91*Math.sin(Math.PI*t)**4;$('headline').style.opacity=fade;for(const k of ['az','el','space','explode','zoom'])state[k]=mix(a[k],b[k],t);state.focus=mix(a.focus||0,b.focus||0,t);state.xray=a.kind==='sound'?1-smooth(t/.58):b.kind==='sound'?(introIn?smooth((raw-.72)/.28):smooth((t-.17)/.78)):0;const mobile=innerWidth<701;const isAnnot=x=>['sound','assembly'].includes(x.kind),amount=kind=>(a.kind===kind?1-t:0)+(b.kind===kind?t:0),annot=(isAnnot(a)?1-t:0)+(isAnnot(b)?t:0);const soundToDesk=a.kind==='sound'&&b.kind==='wired',deskBlend=soundToDesk?smooth((t-.48)/.52):t;state.desk=soundToDesk?deskBlend:amount('wired')+amount('wireless');state.wireless=amount('wireless');state.unwind=a.kind==='wired'&&b.kind==='wireless'?t:b.kind==='wired'?0:1;state.wireAlpha=b.kind==='wired'?smooth((t-.84)/.16):a.kind==='wired'?1:0;state.stack=mobile?amount('layer'):0;if(mobile){const layerAmount=amount('layer');state.zoom*=mix(mix(.91,1,layerAmount),.84,annot)*mix(1,1.18,state.desk);}// Flight is a reversible, local accent in the introductory transition only.
 // Rotate real geometry, then ease back into the established acoustic camera.
-state.wing=introIn&&!reduced?ease(raw/.24)*(1-ease((raw-.60)/.34)):0;
+state.wing=introIn&&!reduced?1-ease((raw-.55)/.42):0;
 state.solo=introIn?1:0;
 if(introIn&&!reduced){const entry=1-ease((raw-.60)/.40);state.az=mix(state.az,-1.12,entry);state.el=mix(state.el,.36,entry);}
 state.flightRoll=state.wing*(mobile?37:48);
@@ -130,20 +135,20 @@ const ink=blend(rgb(a.dark?'#f0f1e8':'#272c26'),rgb(b.dark?'#f0f1e8':'#272c26'),
 const statementEl=$('designStatement'),headline=$('headline'),H=stage.offsetHeight;
 const statementAlpha=introOut?1:introIn?1-smooth((raw-.65)/.21):0;
 const statementY=introOut?(1-raw)*H:0;
-let modelY=introOut?-raw*H:introIn?(1-ease(raw/.73))*H:0;
+let modelY=introOut?-raw*H:introIn?(1-ease(raw/.81))*H:0;
 $('modelWrap').style.opacity=1-end*.07;
 statementEl.style.transform=`translate3d(0,${statementY}px,0)`;
 statementEl.style.opacity=statementAlpha;
 // Narrow, silhouette-derived optical rim. The typography is never distorted globally.
 const flightStrength=introIn&&!reduced?ease((raw-.15)/.27)*(1-ease((raw-.72)/.25)):0;
 const flightCanvas=$('model');
-flightCanvas.style.filter=flightStrength>.01?`drop-shadow(-1px -1px 0px rgba(255,253,240,${(.90*flightStrength).toFixed(3)})) drop-shadow(1px 1px 0px rgba(255,255,247,${(.68*flightStrength).toFixed(3)})) drop-shadow(0px 0px 2px rgba(255,255,242,${(.55*flightStrength).toFixed(3)})) drop-shadow(1px 5px 9px rgba(53,65,57,${(.24*flightStrength).toFixed(3)}))`:'none';
+flightCanvas.classList.toggle('flight-lit',flightStrength>.035);
 statementEl.style.visibility=statementAlpha>.001&&(!introOut||raw>.001)?'visible':'hidden';statementEl.setAttribute('aria-hidden',statementAlpha<.5||(introOut&&raw<.65)?'true':'false');
 headline.style.transform=`translate3d(0,${introOut?-raw*H:0}px,0)`;
 headline.style.opacity=introOut?1:introIn?smooth((raw-.80)/.20):fade;
 if(introIn)svg.style.opacity=viewerLive?smooth((raw-.88)/.12):0;
-const open=amount('open');const frameTop=mix(a.top,b.top,t)+(mobile?3-state.desk*4:0),frameBottom=mix(a.bottom,b.bottom,t)+(mobile?3+open*23+state.desk*8:0);const wrap=$('modelWrap');state.frameTop=mix(frameTop*(1-state.desk)/100,.14,state.wing);state.frameBottom=mix(frameBottom/100,.14,state.wing);state.extraTop=frameTop*state.desk*stage.offsetHeight/100;wrap.style.top='0%';wrap.style.bottom='0%';wrap.style.left='0%';wrap.style.right=(mobile?0:open*37)+'%';if(introIn&&!reduced){const w=stage.clientWidth,h=stage.clientHeight;const destination={...state,az:b.az,el:b.el,space:b.space,focus:1,solo:1,wing:0,flightRoll:0,frameTop:(b.top+(mobile?3:0))/100,frameBottom:(b.bottom+(mobile?3:0))/100,extraTop:0};const endY=flightCenterY(destination,w,h);modelY=endY+h*(1-ease(raw/.73))-flightCenterY(state,w,h);}
-wrap.style.transform=`translate(${-amount('assembly')*(mobile?4:2)}%,${modelY}px) rotate(${state.flightRoll}deg)`;stage.classList.toggle('sound-scene',s.kind==='sound');$('soundlegend').style.opacity=mobile&&viewerLive?(introIn?smooth((raw-.88)/.12):Math.pow(amount('sound'),3)*fade):0;wrap.style.setProperty('--edge-fade',state.focus>.5?'clamp(22px,4vw,46px)':'clamp(14px,2.1vw,34px)');topbar.style.opacity=introOut?1:hero+end;topbar.style.visibility=(introOut?raw<1:hero+end>.02)?'visible':'hidden';topbar.style.transform=`translate3d(0,${introOut?-raw*H:0}px,0)`;const source=$('sourceflow'),signup=$('signup');source.style.opacity=open*fade;source.style.visibility=open>.05?'visible':'hidden';source.inert=open<.9;source.setAttribute('aria-hidden',open<.9?'true':'false');signup.style.opacity=end*fade;signup.style.visibility=end>.05?'visible':'hidden';signup.inert=end<.9;signup.setAttribute('aria-hidden',end<.9?'true':'false');if(open>.8&&typeof loadCommits==='function')loadCommits();const credits=$('credits');credits.style.opacity=end*fade;credits.style.visibility=end>.8?'visible':'hidden';setFlightGlass(state,stage.clientWidth,stage.clientHeight,flightStrength,modelY,statementAlpha);renderRequest(true);}
+const open=amount('open');const frameTop=mix(a.top,b.top,t)+(mobile?3-state.desk*4:0),frameBottom=mix(a.bottom,b.bottom,t)+(mobile?3+open*23+state.desk*8:0);const wrap=$('modelWrap');state.frameTop=mix(frameTop*(1-state.desk)/100,.14,state.wing);state.frameBottom=mix(frameBottom/100,.14,state.wing);state.extraTop=frameTop*state.desk*stage.offsetHeight/100;wrap.style.top='0%';wrap.style.bottom='0%';wrap.style.left='0%';wrap.style.right=(mobile?0:open*37)+'%';if(introIn&&!reduced){const w=stage.clientWidth,h=stage.clientHeight;const destination={...state,az:b.az,el:b.el,space:b.space,focus:1,solo:1,wing:0,flightRoll:0,frameTop:(b.top+(mobile?3:0))/100,frameBottom:(b.bottom+(mobile?3:0))/100,extraTop:0};const endY=flightCenterY(destination,w,h);modelY=endY+h*(1-ease(raw/.81))-flightCenterY(state,w,h);}
+wrap.style.transform=`translate3d(${-amount('assembly')*(mobile?4:2)}%,${modelY}px,0) rotate(${state.flightRoll}deg)`;stage.classList.toggle('sound-scene',s.kind==='sound');$('soundlegend').style.opacity=mobile&&viewerLive?(introIn?smooth((raw-.88)/.12):Math.pow(amount('sound'),3)*fade):0;wrap.style.setProperty('--edge-fade',state.focus>.5?'clamp(22px,4vw,46px)':'clamp(14px,2.1vw,34px)');topbar.style.opacity=introOut?1:hero+end;topbar.style.visibility=(introOut?raw<1:hero+end>.02)?'visible':'hidden';topbar.style.transform=`translate3d(0,${introOut?-raw*H:0}px,0)`;const source=$('sourceflow'),signup=$('signup');source.style.opacity=open*fade;source.style.visibility=open>.05?'visible':'hidden';source.inert=open<.9;source.setAttribute('aria-hidden',open<.9?'true':'false');signup.style.opacity=end*fade;signup.style.visibility=end>.05?'visible':'hidden';signup.inert=end<.9;signup.setAttribute('aria-hidden',end<.9?'true':'false');if(open>.8&&typeof loadCommits==='function')loadCommits();const credits=$('credits');credits.style.opacity=end*fade;credits.style.visibility=end>.8?'visible':'hidden';setFlightGlass(state,stage.clientWidth,stage.clientHeight,flightStrength,modelY,statementAlpha);renderRequest(true);}
 // Time-based critically damped presentation spring. Native scroll remains authoritative;
 // no intercepted wheel or touch events, no artificial double momentum on trackpads.
 // Exact integration avoids frame-rate-dependent oscillation, even in the CPU renderer.
