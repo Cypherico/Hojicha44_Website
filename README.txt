@@ -1,7 +1,17 @@
-CYPHERICO / HOJICHA44 — scroll-driven product story
+CYPHERICO / HOJICHA44 — scroll showcase
 
-Extract the ZIP and open index.html in a modern browser. No server, installation, external CDN or internet access is required. Scroll down or up to move through the chapters. You can also use Page Down / Page Up. The layout is responsive and respects reduced-motion preferences.
+Extract all files into a directory and open index.html in a modern browser.
+No server, installation, external dependencies or network connection required
+(except for the GitHub link). Scroll down to move through the 12 scenes.
+WebGL2 is preferred; a software CAD renderer is included as a fallback.
 
-The live model uses the supplied CAD-derived component meshes. WebGL 2 is preferred; an included lower-detail CPU rasterizer is used where WebGL is unavailable. The key labels follow the supplied spec/keymap.md (default left-space layout). The Adjust layer is shown separately. All three new colourways and studio lighting are concept studies, not production finishes. No orders or prices are represented.
+Source: the supplied Hojicha44 project archive, v0.5.4 engineering sample.
+Gasket pad geometry is generated from the actual plate-tab land coordinates;
+compressed thicknesses follow the case interface specification. Acoustic
+benefits are design objectives, not measured comparative results. Colourways
+are concepts. The default mac_left keymap is shown (firmware layers 0–3).
 
-To host, upload these files together and preserve their relative paths. index.html contains the structure and styles; story.js defines the scroll chapters and camera/material timeline; viewer.js and software.js render the models; modeldata.js and lod.js hold the geometry; layers.js holds the keymaps.
+The source layout, plate, case and keymap are generator-driven; the routed PCB
+is an engineering implementation, not asserted to be fully auto-generated.
+
+Project: https://github.com/cypherico/hojicha44
