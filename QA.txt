@@ -1,0 +1,7 @@
+FINAL QA
+
+65 sampled scroll positions (all 14 chapters at 1440x900, 1024x768 and 390x844, plus intermediate and reverse positions). No JavaScript exceptions reported. Both cables absent at hero and wireless stops; wired scene includes two additional depth-tested mesh groups. Local signup correctly displays preview-only message. Keymap bindings checked against config/hojicha44.keymap (mac_left variant). Actual email delivery and live GitHub API require deployment/network.
+
+Continuous scroll, desktop Chromium forced WebAssembly CPU, same 4-second scripted gesture between hero and wireless: previous Xray 51/51 completed draws forward/reverse; final 49/51. This corresponds to about 12 completed draws per second on this environment, not 60 FPS. Hardware WebGL was unavailable, including with software ANGLE flags, so GPU fidelity and performance are not certified. Headless browser blocks file navigation; tests used the same HTML with local JS assets inlined.
+
+USB and TRRS plug models are illustrative, not fit-validated cable CAD. TRRS service-link precautions remain in README.
