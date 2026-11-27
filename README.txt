@@ -38,3 +38,5 @@ From the site root, node render-source/export-geometry.js; then run render-sourc
 V2.1 refinement: complete translucent shell X-ray, routed KiCad copper segment artwork (pcb-traces.js), softer studio shading and more defined cap shoulders. Camera framing is virtual rather than resizing the drawing surface throughout the sound/desk transition. The new X-ray is intentionally composited from independent opaque depth-resolved renders to avoid z-fighting. See QA.txt for verification and limitations.
 
 V2.4 adds a 15th scene, the design statement, and refines legend rendering without changing firmware mappings or the 3D mesh.
+
+V2.5: The opening hero and design statement translate with scroll distance, followed by the keyboard rising in front of the statement. The statement then fades and the acoustic title and labels appear. No mesh, copy or legend changes.
