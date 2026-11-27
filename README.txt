@@ -58,3 +58,5 @@ V2.14: Entrance polish. Fixed-pose compositing and cached silhouette; local opti
 V2.15: Entrance-only compositing optimization. The glass effect now uses a cached headline and localized optical textures instead of moving live SVG filters. Keyboard geometry and global scroll motion are unchanged. See QA.txt for benchmark limitations.
 
 V2.23: scroll distance is 3.5x V2.22. The full-width beige wash anticipates the keyboard with independent easing and resolves into the original solid gasket background. To adjust scroll travel, edit travelScale in story.js.
+
+V2.24: Contribution flow now has its own one-way fade, with a stable local ink palette. Opening hold and acceleration ramp halved; the extended scroll travel and remaining motion curves are unchanged. See QA.txt for audit details.
