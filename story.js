@@ -161,7 +161,7 @@ function paintStatement(w,h){
   c.font=`${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;c.fillStyle=style.color;c.textBaseline='alphabetic';c.textAlign='left';if('letterSpacing' in c)c.letterSpacing=style.letterSpacing;
   const range=document.createRange(),lines=[];for(let i=0;i<node.length;i++){range.setStart(node,i);range.setEnd(node,i+1);const r=range.getBoundingClientRect();let line=lines.find(l=>Math.abs(l.top-r.top)<1);if(!line){line={top:r.top,left:r.left,text:''};lines.push(line)}line.text+=node.data[i];line.left=Math.min(line.left,r.left)}
   const m=c.measureText('Hg'),ascent=m.fontBoundingBoxAscent||parseFloat(style.fontSize)*.9;
-  for(const l of lines)c.fillText(l.text,l.left-base.left,l.top-origin.top+ascent);
+  c.globalAlpha=.83;for(const l of lines)c.fillText(l.text,l.left-base.left,l.top-origin.top+ascent-Math.min(32,h*.035));c.globalAlpha=1;
  }
  for(const [can,blur] of [[optBlur,4.7],[optFine,.65]]){const x=can.getContext('2d');x.filter=`blur(${blur*d}px)`;x.drawImage(optSource,0,0);x.filter='none'}
 }
@@ -195,16 +195,21 @@ function setFlightGlass(s,w,h,strength,y,alpha){
 
 let previousStoryFrame='',fixedFlight=null;
 const flightWrap=$('modelWrap'),arrivalWash=$('arrivalWash');
-// A restrained wash rises just before the model; a transform and opacity only.
-// It recedes before the optical ring becomes prominent, keeping refraction consistent.
+// A deeper sage wash anticipates the entrance, and yields to the glass rim.
 function arrivalCue(n,raw,w,h){
- const active=n===1&&!reduced, rise=active?ease(raw/.22):0,fall=active?1-ease((raw-.20)/.24):0;
+ const active=n===1&&!reduced, rise=active?ease(raw/.15):0,fall=active?1-ease((raw-.18)/.20):0;
  const strength=rise*fall;
- setStyle(arrivalWash,'opacity',.76*strength);
- if(active)arrivalWash.style.transform=`translate3d(0,${(1-rise)*h*.42}px,0)`;
+ setStyle(arrivalWash,'opacity',strength);
+ if(active)arrivalWash.style.transform=`translate3d(0,${(1-rise)*h*.56}px,0)`;
 }
 
+function statementRecession(raw,h){
+ const p=reduced?0:ease(raw/.15),el=$('designStatement');
+ el.style.transform=`translate3d(0,${-Math.min(32,h*.035)*p}px,0)`;
+ el.style.opacity=String(1-.17*p);
+}
 function flightComposite(raw,w,h,baseY){
+ statementRecession(raw,h);
  const modelY=baseY+h*(1-ease(raw/.81)),strength=ease((raw-.15)/.27)*(1-ease((raw-.72)/.25));
  flightWrap.style.transform=`translate3d(0%,${modelY}px,0) rotate(${state.flightRoll}deg)`;
  // No live drop-shadow filter during ascent: rim is baked into the optical layer.
@@ -217,14 +222,14 @@ const fixedKey=[innerWidth,innerHeight,devicePixelRatio||1,viewerLive].join('|')
 arrivalCue(n,raw,viewportW,viewportH);
 const fixedNow=introIn&&!reduced&&raw<=.55;
 if(fixedNow&&fixedFlight&&fixedFlight.key===fixedKey){flightComposite(raw,fixedFlight.w,fixedFlight.h,fixedFlight.baseY);return}
-fixedFlight=null;flightWrap.classList.toggle('intro-flight',introIn&&!reduced&&raw<.99);if(introIn&&!reduced)t=ease((raw-.59)/.41);const a=scenes[n],b=scenes[n+1],i=introOut&&raw<1?n:t<.5?n:n+1,s=scenes[i];showCopy(i);const fade=reduced?1:1-.91*Math.sin(Math.PI*t)**4;$('headline').style.opacity=fade;for(const k of ['az','el','space','explode','zoom'])state[k]=mix(a[k],b[k],t);state.focus=mix(a.focus||0,b.focus||0,t);state.xray=a.kind==='sound'?1-smooth(t/.58):b.kind==='sound'?(introIn?smooth((raw-.72)/.28):smooth((t-.17)/.78)):0;const mobile=innerWidth<701;const isAnnot=x=>['sound','assembly'].includes(x.kind),amount=kind=>(a.kind===kind?1-t:0)+(b.kind===kind?t:0),annot=(isAnnot(a)?1-t:0)+(isAnnot(b)?t:0);const soundToDesk=a.kind==='sound'&&b.kind==='wired',deskBlend=soundToDesk?smooth((raw-.43)/.56):t;state.desk=soundToDesk?deskBlend:amount('wired')+amount('wireless');state.wireless=amount('wireless');state.unwind=a.kind==='wired'&&b.kind==='wireless'?t:b.kind==='wired'?0:1;state.wireAlpha=b.kind==='wired'?smooth((t-.84)/.16):a.kind==='wired'?1:0;state.stack=mobile?amount('layer'):0;if(mobile){const layerAmount=amount('layer');state.zoom*=mix(mix(.91,1,layerAmount),.84,annot)*mix(1,1.18,state.desk);}// Flight is a reversible, local accent in the introductory transition only.
+fixedFlight=null;flightWrap.classList.toggle('intro-flight',introIn&&!reduced&&raw<.99);if(introIn&&!reduced)t=ease((raw-.59)/.41);if(n===2&&!reduced)t=ease((raw-.34)/.66);const a=scenes[n],b=scenes[n+1],i=introOut&&raw<1?n:t<.5?n:n+1,s=scenes[i];showCopy(i);const fade=reduced?1:1-.91*Math.sin(Math.PI*t)**4;$('headline').style.opacity=fade;for(const k of ['az','el','space','explode','zoom'])state[k]=mix(a[k],b[k],t);state.focus=mix(a.focus||0,b.focus||0,t);state.xray=a.kind==='sound'?(reduced?1-t:1-ease(raw/.34)):b.kind==='sound'?(introIn?smooth((raw-.72)/.28):smooth((t-.17)/.78)):0;const mobile=innerWidth<701;const isAnnot=x=>['sound','assembly'].includes(x.kind),amount=kind=>(a.kind===kind?1-t:0)+(b.kind===kind?t:0),annot=(isAnnot(a)?1-t:0)+(isAnnot(b)?t:0);const soundToDesk=a.kind==='sound'&&b.kind==='wired',deskBlend=soundToDesk?(reduced?t:smooth((raw-.34)/.65)):t;state.cacheAcoustic=soundToDesk&&!reduced&&raw<=.34;state.desk=soundToDesk?deskBlend:amount('wired')+amount('wireless');state.wireless=amount('wireless');state.unwind=a.kind==='wired'&&b.kind==='wireless'?t:b.kind==='wired'?0:1;state.wireAlpha=b.kind==='wired'?smooth((t-.84)/.16):a.kind==='wired'?1:0;state.stack=mobile?amount('layer'):0;if(mobile){const layerAmount=amount('layer');state.zoom*=mix(mix(.91,1,layerAmount),.84,annot)*mix(1,1.18,state.desk);}// Flight is a reversible, local accent in the introductory transition only.
 // Rotate real geometry, then ease back into the established acoustic camera.
 state.wing=introIn&&!reduced?1-ease((raw-.55)/.42):0;
 state.solo=introIn?1:0;
 if(introIn&&!reduced){const entry=1-ease((raw-.60)/.40);state.az=mix(state.az,-1.12,entry);state.el=mix(state.el,.36,entry);}
 state.flightRoll=state.wing*(mobile?37:48);
 state.light=blend(a.light,b.light,t);state.finish=s.finish;state.materials={};for(const [j,k] of ['case','cap','knob'].entries()){state.materials[k]=[blend(rgb(finishes[a.finish][j]),rgb(finishes[b.finish][j]),t),j===2?1:0,j===2?.39:j===0?.66:.36,j===0?1:j===1?2:0]};state.materials.foam=[rgb('#4c4a45'),0,.96,3];state.materials.gasket=[blend(rgb('#3c443a'),rgb('#b47c4c'),amount('sound')*.95),0,.95,0];envs.forEach((e,k)=>setStyle(e,'opacity',a.env===b.env?(k===a.env?1:0):a.env<b.env?(k===a.env?1:k===b.env?deskBlend:0):(k===b.env?1:k===a.env?1-deskBlend:0)));
-const ink=blend(rgb(a.dark?'#f0f1e8':'#272c26'),rgb(b.dark?'#f0f1e8':'#272c26'),t);stage.style.setProperty('--ink',hex(ink));stage.style.setProperty('--muted',hex(blend(rgb(a.dark?'#c4d0c4':'#555d50'),rgb(b.dark?'#c4d0c4':'#555d50'),t)));let alpha=(a.layer!==undefined?1-t:0)+(b.layer!==undefined?t:0);if(a.layer!==undefined&&b.layer!==undefined&&a.layer!==b.layer)alpha=fade;legendRoot.style.opacity=viewerLive?alpha*smooth((state.el-1.12)/.40):0;svg.style.opacity=viewerLive?Math.pow(annot,2)*fade:0;$('shadow').style.opacity=.14*(1-state.explode/100)*(1-state.focus)*(1-state.stack)*(1-state.desk);const end=amount('end'),hero=amount('hero');// Intro: translate the hero and incoming typography by the actual document travel.
+const ink=blend(rgb(a.dark?'#f0f1e8':'#272c26'),rgb(b.dark?'#f0f1e8':'#272c26'),t);stage.style.setProperty('--ink',hex(ink));stage.style.setProperty('--muted',hex(blend(rgb(a.dark?'#c4d0c4':'#555d50'),rgb(b.dark?'#c4d0c4':'#555d50'),t)));let alpha=(a.layer!==undefined?1-t:0)+(b.layer!==undefined?t:0);if(a.layer!==undefined&&b.layer!==undefined&&a.layer!==b.layer)alpha=fade;legendRoot.style.opacity=viewerLive?alpha*smooth((state.el-1.12)/.40):0;svg.style.opacity=viewerLive?Math.pow(annot,2)*fade*(soundToDesk&&!reduced?1-smooth(raw/.34):1):0;$('shadow').style.opacity=.14*(1-state.explode/100)*(1-state.focus)*(1-state.stack)*(1-state.desk);const end=amount('end'),hero=amount('hero');// Intro: translate the hero and incoming typography by the actual document travel.
 // The next composition enters from below, above the typography in stacking order.
 const statementEl=$('designStatement'),headline=$('headline'),H=viewportH;
 const statementAlpha=introOut?1:introIn?1-smooth((raw-.65)/.21):0;
@@ -233,7 +238,7 @@ const statementY=introOut?(1-introProgress)*H:0;
 let modelY=introOut?-introProgress*H:introIn?(1-ease(raw/.81))*H:0;
 $('modelWrap').style.opacity=1-end*.07;
 statementEl.style.transform=`translate3d(0,${statementY}px,0)`;
-statementEl.style.opacity=statementAlpha;
+statementEl.style.opacity=statementAlpha;if(introIn&&!reduced){statementRecession(raw,H);statementEl.style.opacity=statementAlpha*(1-.17*ease(raw/.15));}
 // Narrow, silhouette-derived optical rim. The typography is never distorted globally.
 const flightStrength=introIn&&!reduced?ease((raw-.15)/.27)*(1-ease((raw-.72)/.25)):0;
 const flightCanvas=$('model');
