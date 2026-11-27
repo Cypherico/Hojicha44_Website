@@ -1,19 +1,17 @@
-CYPHERICO / HOJICHA44 — PERFORMANCE EDITION
+CYPHERICO / HOJICHA44 — REAL-TIME RENDERER
 
-Open index.html from the extracted folder in a modern browser. No server, package installation, WebGL or GPU is required. Keep the assets folder next to index.html. Do not open index.html from inside the ZIP.
+Extract all files into one directory, then open index.html in a modern browser.
+No install, build, server or CDN is required for the 3D animation. GitHub commit fetching and the email form need a network connection / configured hosting.
 
-The model is a CAD-derived, pre-rendered scroll animation, not a real-time 3D renderer. Desktop has 32 intervals per moving transition; mobile has 24. The frames use native multisample antialiasing and are stored in compact WebP sprite sheets. Static views are supplied at higher resolution. Only the nearby sheets are decoded and retained. The keymaps, text, and annotation layers are HTML/SVG, not baked into the images. For users with reduced-motion enabled, the scenes switch without animated camera travel.
+Rendering
+- Actual CAD-derived indexed geometry; 274,534 triangles maximum, 52 material/assembly batches maximum. No runtime shadow-map pass, image sequences, frame blending, motion blur or sprite sheets.
+- WebGL2 uses native antialiasing (where supported) and up to 2x device pixel resolution. The geometry is uploaded once. No re-render if only the keymap legend changes.
+- WebAssembly CPU fallback runs a compiled scanline rasterizer with backface rejection and silhouette edge smoothing. It is not expected to match hardware WebGL speed or antialiasing.
+- Gasket view uses gradual opacity, spatial taper and proportional camera zoom. The case foam is a concept insert, not finalized CAD.
+- For debugging: in browser developer tools, enter cyphericoRenderStats to see backend, draw groups and the latest frame's CPU-side duration. GPU timing is not measured by that field.
 
-The acoustic cutaway fades the left half, case and other components while moving into the gasket close-up. The optional foam is a conceptual insert and is not a finalized CAD part.
+Testing: headless Chromium, WebGL explicitly disabled, 1440x900 viewport, four-second scripted page scroll, measured requestAnimationFrame callback cadence (not unique rendered model frames): original scroll 18.25/s, Studio 2.75/s, this version 35.5/s. These are single local measurements; not a real-device 60 FPS guarantee. WebGL2 context creation is blocked in the test environment, so the hardware path has not been visually or performance verified. Mobile layout was also checked in the CPU fallback.
 
-DEPLOYMENT
-Upload this folder to a static host. The GitHub section requests recent public repository commits where network access allows; the local branch diagram works without them. The mailing-list form is prepared for Netlify Forms. Enable Netlify form detection, deploy and verify a test submission, then set CYPHERICO_FORMS_ENABLED=true in index.html. Email collection is not active in the local preview. Keep signup-form.html in the published directory for detection. The render-source folder is optional for deployment.
+Signup: deploy the extracted directory to Netlify, enable Forms detection and redeploy. The static form is declared in signup-form.html. Local preview does not collect email addresses. Configure subscriber handling and privacy disclosure before public launch.
 
-EDITING
-index.html contains styling and markup; story.js defines scenes, camera projection and overlays; layers.js contains firmware keymaps; player.js loads and composites the animation; frames.js maps sprite coordinates. community.js handles the GitHub and signup behavior.
-
-To re-render after modifying geometry or camera scenes, use Python with vtk, numpy and pillow. Update render-source/scenes.json and the matching scenes in story.js together (and the model data if changing the geometry). From render-source run:
-  python render_frames.py desktop 32
-  python render_frames.py mobile 24
-  python build_atlases.py
-Remove existing assets/atlas/*.webp before rebuilding the atlas so changes are reflected. Render scripts use the included optimized CAD-derived mesh data; the original project archive remains the authoritative design source. Intermediate full-resolution frames may be removed after rebuilding if they are not referenced as first/last scene frames. The antialiased frame assets are included in this package; there is no need to re-render to open the site.
+The WebAssembly C source is in render-source/raster.c. Rebuild using clang --target=wasm32 -O3 -fno-builtin -nostdlib -Wl,--no-entry -Wl,--export-memory -Wl,--export=__heap_base -Wl,--initial-memory=16777216 -Wl,--max-memory=268435456 raster.c -o raster.wasm, then base64-encode into raster.js as RASTER_WASM.
