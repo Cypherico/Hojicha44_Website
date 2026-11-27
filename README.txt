@@ -49,3 +49,5 @@ KLP Lamé keycap geometry by braindefender, CC BY-SA 4.0.
 https://github.com/braindefender/KLP-Lame-Keycaps
 https://creativecommons.org/licenses/by-sa/4.0/
 Converted to quantized web meshes and reduced-detail software meshes.
+
+Studio revision: WebGL2 real-time depth-map shadows, refined studio shader and higher sampling; CPU fallback uses supersampling and screen-space contact occlusion. The cutaway ghosts the actual enclosure and crops around a PORON tab. The optional 1 mm foam insert follows an inset PCB outline and is a design concept, not a released CAD component or a validated fit. The signup still needs Netlify Forms activation.
