@@ -64,3 +64,5 @@ V2.24: Contribution flow now has its own one-way fade, with a stable local ink p
 V2.25: statement recession now begins at 8% and ends at 76% of entrance travel, with the keyboard reaching its final vertical placement at 81%. Optical lettering tracks the live text position and opacity. Aspect-aware moving pixel budgets and a limited sustained-slow-frame resolution downshift are used in both rendering backends; full-quality stationary views remain unchanged. See QA.txt for measured results.
 
 V2.27: Supplied Actuation logo lockup (clay on light hero, cream on dark closing scene), symbol favicon. All story/render scripts preserved from uploaded V2.26. Restored earlier signup hotfix and standard HTML Analytics integration absent from uploaded archive.
+
+V2.28 — Refined serif display typography to complement the existing Actuation wordmark. CSS-only visual update; rendering, motion, logo, analytics and signup implementation unchanged from V2.27.

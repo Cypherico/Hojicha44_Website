@@ -1,6 +1,6 @@
 {
   "name": "cypherico-hojicha44",
-  "version": "2.27.0",
+  "version": "2.28.0",
   "private": true,
   "type": "module",
   "engines": { "node": "22.x" },

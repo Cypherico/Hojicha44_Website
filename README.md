@@ -1,6 +1,6 @@
-# Cypherico — V2.27, Vercel + PostgreSQL
+# Cypherico — V2.28, Vercel + PostgreSQL
 
-V2.27 is based on the supplied V2.26 archive, with the Actuation logo and favicon updated. All animation and rendering scripts are unchanged. The signup form now posts to a Vercel Node.js function, which inserts a normalized email and database-generated signup timestamp into a private Neon Postgres table. No mail is sent, no newsletter provider is used, and no IP address is stored by the application. Hosting providers may separately retain request logs. The database survives redeployments.
+V2.28 builds on V2.27 with serif display headings, refined tracking, and harmonised supporting typography. The supplied Actuation logo and favicon are unchanged. All animation and rendering scripts are unchanged. The signup form now posts to a Vercel Node.js function, which inserts a normalized email and database-generated signup timestamp into a private Neon Postgres table. No mail is sent, no newsletter provider is used, and no IP address is stored by the application. Hosting providers may separately retain request logs. The database survives redeployments.
 
 ## Deploy
 
