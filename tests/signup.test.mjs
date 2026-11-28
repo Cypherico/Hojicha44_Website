@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createSignupHandler } from '../lib/signup.mjs';
-import deployedHandler from '../api/subscribe.mjs';
+import deployedHandler, { createSignupHandler } from '../api/subscribe.mjs';
 
 const entries = new Set();
 let calls = 0;

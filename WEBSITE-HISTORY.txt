@@ -62,3 +62,5 @@ V2.23: scroll distance is 3.5x V2.22. The full-width beige wash anticipates the 
 V2.24: Contribution flow now has its own one-way fade, with a stable local ink palette. Opening hold and acceleration ramp halved; the extended scroll travel and remaining motion curves are unchanged. See QA.txt for audit details.
 
 V2.25: statement recession now begins at 8% and ends at 76% of entrance travel, with the keyboard reaching its final vertical placement at 81%. Optical lettering tracks the live text position and opacity. Aspect-aware moving pixel budgets and a limited sustained-slow-frame resolution downshift are used in both rendering backends; full-quality stationary views remain unchanged. See QA.txt for measured results.
+
+V2.27: Supplied Actuation logo lockup (clay on light hero, cream on dark closing scene), symbol favicon. All story/render scripts preserved from uploaded V2.26. Restored earlier signup hotfix and standard HTML Analytics integration absent from uploaded archive.

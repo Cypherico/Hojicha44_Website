@@ -1,6 +1,6 @@
-# Cypherico — V2.25, Vercel + PostgreSQL
+# Cypherico — V2.27, Vercel + PostgreSQL
 
-The visual website is unchanged from V2.25. The signup form now posts to a Vercel Node.js function, which inserts a normalized email and database-generated signup timestamp into a private Neon Postgres table. No mail is sent, no newsletter provider is used, and no IP address is stored by the application. Hosting providers may separately retain request logs. The database survives redeployments.
+V2.27 is based on the supplied V2.26 archive, with the Actuation logo and favicon updated. All animation and rendering scripts are unchanged. The signup form now posts to a Vercel Node.js function, which inserts a normalized email and database-generated signup timestamp into a private Neon Postgres table. No mail is sent, no newsletter provider is used, and no IP address is stored by the application. Hosting providers may separately retain request logs. The database survives redeployments.
 
 ## Deploy
 
@@ -21,3 +21,7 @@ Use the authenticated Neon dashboard to view the table; use its table/SQL editor
 - For stronger least privilege, use a database role limited to inserting into the subscribers table (and the column access needed by the conflict constraint). Keep database admin credentials separate. Enable access controls and protect your Vercel and Neon accounts.
 - `npm install` then `npm test` runs the local request-handler tests with simulated storage. Actual Neon/Vercel integration needs a real account and database and was not tested here.
 - The Vercel package supersedes earlier Netlify deployment instructions in `WEBSITE-HISTORY.txt`. All animation assets are carried forward from the earlier build. `QA.txt` documents the prior visual tests; this release does not claim new visual testing.
+
+## V2.27 deployment note
+
+The supplied V2.26 ZIP did not contain the earlier self-contained signup hotfix or an Analytics script. V2.27 restores that hotfix and includes the standard Vercel HTML Analytics route `/_vercel/insights/script.js`. If your live project uses a unique Analytics path, keep that exact path instead. No database migration is required. If your live backend already works, you may leave it untouched and apply only the three new SVG assets and branding edits to `public/index.html`.
