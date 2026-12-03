@@ -1,11 +1,11 @@
 const $=id=>document.getElementById(id),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;let renderRequest=()=>{},viewerLive=false;
 const state={az:-.4,el:.72,space:36,explode:0,zoom:1.14,spin:false,focus:0,stack:0,finish:'cream',materials:{},light:[1,1,1]};
 const rgbCache=new Map(),rgb=h=>{if(!rgbCache.has(h))rgbCache.set(h,[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255));return rgbCache.get(h)},mix=(a,b,t)=>a+(b-a)*t,clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x)},blend=(a,b,t)=>a.map((x,i)=>mix(x,b[i],t)),hex=a=>'#'+a.map(x=>Math.round(clamp(x)*255).toString(16).padStart(2,'0')).join('');
-const finishes={cream:['#a8a9a2','#e1dccf','#d3d6d5'],dark:['#363e3b','#555c56','#b6aa87'],sage:['#70846d','#d1ddc2','#a7b39a'],tea:['#9a7660','#e9d8bc','#bd9d72']};
+const finishes={cream:['#969a94','#e9dfcb','#c1cad0'],dark:['#343c3e','#646b67','#c1ab7c'],sage:['#70846d','#d1ddc2','#a7b39a'],tea:['#9a7660','#e9d8bc','#bd9d72']};
 const scenes=[
 {kind:'hero',eyebrow:'open source design',title:'Hojicha44',sub:'sound-focused gasket mount',env:0,az:-.40,el:.56,space:34,zoom:1.16,explode:0,finish:'cream',light:[1.02,1.01,.98],top:38,bottom:12},
 {kind:'statement',eyebrow:'',title:'',sub:'',env:0,az:-.40,el:.56,space:34,zoom:1.16,explode:0,finish:'cream',light:[1.02,1.01,.98],top:38,bottom:12},
-{kind:'sound',eyebrow:'Acoustics',title:'Gasket mount.',sub:'Unlike a rigid tray mount, Poron pads cradle the plate tabs between the case halves, helping isolate the assembly from the enclosure. Designed for a cloud-like typing feel and a deeper, thocky sound signature.',env:8,az:.11,el:.31,space:24,zoom:1.04,focus:1,explode:0,finish:'cream',light:[1,1.01,1],top:31,bottom:8},
+{kind:'sound',eyebrow:'Acoustics',title:'Gasket mount.',sub:'Poron pads cradle the plate tabs between the case halves, helping isolate the assembly from the enclosure.',env:8,az:.11,el:.31,space:24,zoom:1.04,focus:1,explode:0,finish:'cream',light:[1,1.01,1],top:31,bottom:8},
 {kind:'wireless',eyebrow:'',title:'Connectivity',sub:'Bluetooth or USB-C to the host',env:7,az:-.13,el:.93,space:108,zoom:.82,explode:0,finish:'cream',light:[1.02,1.01,.99],top:24,bottom:4},
 {kind:'wired',eyebrow:'',title:'Connectivity',sub:'Bluetooth or USB-C to the host',env:7,az:-.18,el:.91,space:23,zoom:.89,explode:0,finish:'cream',light:[1.02,1.01,.99],top:24,bottom:4},
 {kind:'layer',eyebrow:'Layer 0 · Base',title:'QWERTY',sub:'',env:1,az:0,el:1.565,space:28,zoom:1.04,explode:0,finish:'cream',layer:0,light:[1,1.01,1],top:26,bottom:9},
@@ -13,9 +13,9 @@ const scenes=[
 {kind:'layer',eyebrow:'Layer 2 · Hold L2',title:'Navigation',sub:'',env:1,az:0,el:1.565,space:28,zoom:1.04,explode:0,finish:'cream',layer:2,light:[1,1.01,1],top:26,bottom:9},
 {kind:'layer',eyebrow:'Layer 3 · Hold L1 + L2',title:'Adjust',sub:'',env:1,az:0,el:1.565,space:28,zoom:1.04,explode:0,finish:'cream',layer:3,light:[1,1.01,1],top:26,bottom:9},
 {kind:'assembly',eyebrow:'',title:'Internals',sub:'',env:2,az:0,el:.31,space:22,zoom:.94,explode:100,finish:'cream',light:[.96,1.02,1.02],top:24,bottom:6},
-{kind:'finish',eyebrow:'Planned colours',title:'Graphite.',sub:'',env:3,az:.30,el:.62,space:26,zoom:1.26,explode:0,finish:'dark',light:[.88,1.01,1.06],dark:true,top:25,bottom:8},
+{kind:'finish',eyebrow:'Planned colours',title:'Graphite.',sub:'',env:3,az:.30,el:.62,space:26,zoom:1.26,explode:0,finish:'dark',light:[1.03,1.07,1.11],dark:true,top:25,bottom:8},
 {kind:'finish',eyebrow:'Planned colours',title:'Sage.',sub:'',env:4,az:-.36,el:.81,space:42,zoom:1.24,explode:0,finish:'sage',light:[1.02,1.05,.95],top:25,bottom:8},
-{kind:'finish',eyebrow:'Planned colours',title:'Hojicha.',sub:'',env:5,az:.12,el:.52,space:30,zoom:1.30,explode:0,finish:'tea',light:[1.12,1,.87],top:25,bottom:8},
+{kind:'finish',eyebrow:'Planned colours',title:'Hojicha.',sub:'',env:5,az:-.24,el:.71,space:34,zoom:1.17,explode:0,finish:'tea',light:[1.12,1,.87],top:25,bottom:8},
 {kind:'open',eyebrow:'Open source',title:'Make it yours.',sub:'One shared specification for the layout, plate, case, and ZMK keymap. Modify the parameters, rebuild the parts, and share your improvements!',env:2,az:.18,el:1.17,space:38,zoom:1.13,explode:0,finish:'cream',light:[1,1.02,1],top:34,bottom:14},
 {kind:'end',eyebrow:'Hojicha44',title:'Coming soon.',sub:'',env:6,az:-.28,el:.75,space:30,zoom:1.00,explode:0,finish:'cream',light:[.94,.98,.92],dark:true,top:32,bottom:37}
 ];
@@ -85,6 +85,19 @@ function halfOffset(s,half){const stack=s.stack||0,desk=s.desk||0,wireless=s.wir
 function layoutHalfPose(s,half){const [x,y]=halfOffset(s,half),pivot=half===0?73:219.5,angle=(s.desk||0)*(half===0?-.09:.13)+(s.wireless||0)*(half===0?-.13:.12),c=Math.cos(angle),sn=Math.sin(angle);return {x,y,pivot,c,sn}}
 function poseXY(s,half,x,y){const p=halfPose(s,half);return [p.pivot+(x-p.pivot)*p.c-y*p.sn+p.x,(x-p.pivot)*p.sn+y*p.c+p.y]}
 function layoutCamera(s,w,h){const fullW=w;w=s.viewFrame?.width||fullW;const ex=s.explode/100,focus=s.solo?1:(s.focus||0),extra=(s.extraTop||0),top=(s.frameTop||0)*h,bottom=(s.frameBottom||0)*h,effectiveH=Math.max(1,h-top-bottom-extra),aspect=w/effectiveH,span=s.assemblyDetail?194:(405+s.space*.62+ex*37)/s.zoom,sy=Math.max(span/aspect,s.assemblyDetail?232:175+ex*155);const mobile=innerWidth<701,closeY=Math.max(mobile?91:78,(mobile?178:238)/aspect)*(1+.36*(s.wing||0));const baseY=mix(sy,Math.max(184/aspect,288),s.stack||0),yy=baseY*Math.pow(closeY/baseY,focus),xx=yy*aspect,pan=1-Math.pow(1-focus,1.35);const center=[s.assemblyDetail?231+s.space*.5:mix(145.75,231+s.space*.5-11.5*(s.wing||0),pan),mix(1,-3.4,pan),mix(5+ex*45,.1,focus)];if(top+bottom+extra>0){const a=s.az,e=s.el,d=(top-bottom+extra)*.5*xx/w;center[0]-=Math.sin(a)*Math.sin(e)*d;center[1]+=Math.cos(a)*Math.sin(e)*d;center[2]+=Math.cos(e)*d}const shift=((fullW-w)*.5-(s.viewFrame?.left||0))*xx/w;if(shift){center[0]+=Math.cos(s.az)*shift;center[1]+=Math.sin(s.az)*shift}return {sx:xx*fullW/w,sy:yy*h/effectiveH,center}}
+const deskCorners=[[-195,-132],[487,-132],[487,125],[-195,125]];
+function deskCamera(s,w,h){
+ const ca=Math.cos(s.az),sa=Math.sin(s.az),se=Math.sin(s.el),ce=Math.cos(s.el);
+ const right=[ca,sa,0],up=[-sa*se,ca*se,ce];
+ const projected=deskCorners.flatMap(([x,y])=>[-7,-9].map(z=>[ca*x+sa*y,up[0]*x+up[1]*y+ce*z]));
+ const xs=projected.map(p=>p[0]),ys=projected.map(p=>p[1]);
+ const left=Math.min(...xs),rightEdge=Math.max(...xs),bottom=Math.min(...ys),top=Math.max(...ys);
+ const scale=Math.min(w*.86/(rightEdge-left),h*.60/(top-bottom));
+ // Fit the complete mat inside the space between the heading and the selector.
+ const x=(left+rightEdge)*.5-w*.025/scale;
+ const y=(bottom+top)*.5+h*.055/scale;
+ return {sx:w/scale,sy:h/scale,center:right.map((v,i)=>v*x+up[i]*y)};
+}
 // Resolve the actual held composition before interpolating it. Responsive insets,
 // stack layout and desk framing are constraints at the endpoints, not waypoints.
 let endpointViewport='',endpointCache=[];
@@ -107,8 +120,16 @@ function sceneEndpoint(index,w,h){
   const labelRoom=mobile?w*.12:Math.min(w*.20,150);
   viewFrame={width:w-labelRoom,left:labelRoom*.14};
  }
- const pose={...scene,focus:scene.focus||0,stack:mobile?layer:0,desk,wireless,wing:0,solo:0,extraTop:frameTop*desk*h/100,viewFrame,assemblyDetail:compactAssembly,frameTop:frameTop*(1-desk)/100,frameBottom:frameBottom/100,zoom:scene.zoom*(mobile?mix(mix(.91,1,layer),.84,annot)*mix(1,1.18,desk):1)};
- const c=layoutCamera(pose,w,h),scale=w/c.sx;
+ const editorial=innerWidth>=1040&&h>=560;
+ if(editorial){
+  // Text and model occupy opposite columns. Endpoints still use the
+  // same view-space interpolation as the original scroll choreography.
+  if(layer)viewFrame={left:w*.055,width:w*.61};
+  if(scene.kind==='finish')viewFrame={left:w*.32,width:w*.61};
+ }
+ const editorialLayer=editorial&&layer,editorialFinish=editorial&&scene.kind==='finish';
+ const pose={...scene,focus:scene.focus||0,stack:mobile?layer:0,desk,wireless,wing:0,solo:0,extraTop:frameTop*desk*h/100,viewFrame,assemblyDetail:compactAssembly,frameTop:(editorialLayer?16:editorialFinish?12:frameTop)*(1-desk)/100,frameBottom:(editorialLayer||editorialFinish?16:frameBottom)/100,zoom:scene.zoom*(mobile?mix(mix(.91,1,layer),.84,annot)*mix(1,1.18,desk):1)};
+ const c=desk?deskCamera(pose,w,h):layoutCamera(pose,w,h),scale=w/c.sx;
  const halves=[layoutHalfPose(pose,0),layoutHalfPose(pose,1)];
  if(compactAssembly)halves[0].x-=105;
  return endpointCache[index]={c,scale,halves,az:scene.az,el:scene.el};
@@ -202,8 +223,7 @@ const setAttr=(el,k,v)=>{v=String(v);if(el.getAttribute(k)!==v)el.setAttribute(k
 function drawDesk(s,w,h,pr){if((s.desk||0)<.002){if(desk.style.display!=='none')desk.style.display='none';if(cable.style.display!=='none')cable.style.display='none';return}setStyle(desk,'display','block');setStyle(desk,'visibility','visible');setAttr(desk,'viewBox',`0 0 ${w} ${h}`);setStyle(desk,'opacity',s.desk);
  const {center}=camera(s,w,h),ca=Math.cos(s.az),sa=Math.sin(s.az),se=Math.sin(s.el),ce=Math.cos(s.el);const world=(x,y,z=-7)=>{const xx=x-center[0],yy=y-center[1],zz=z-center[2];return [w/2+(ca*xx+sa*yy)*pr.sc,h/2-(-sa*se*xx+ca*se*yy+ce*zz)*pr.sc]},pt=p=>p.map(v=>v.toFixed(1)).join(','),poly=(pts)=>pts.map(pt).join(' ');
  const set=(id,pts)=>setAttr($(id),'points',poly(pts));
- const corners=[[-195,-132],[487,-132],[487,125],[-195,125]];
- set('mat-top',corners.map(([x,y])=>world(x,y,-7)));set('mat-edge',[world(-195,-132,-7),world(487,-132,-7),world(487,-132,-9),world(-195,-132,-9)]);set('mat-binding',[world(-192,-129,-6.95),world(484,-129,-6.95),world(484,122,-6.95),world(-192,122,-6.95)]);
+ set('mat-top',deskCorners.map(([x,y])=>world(x,y,-7)));set('mat-edge',[world(-195,-132,-7),world(487,-132,-7),world(487,-132,-9),world(-195,-132,-9)]);set('mat-binding',[world(-192,-129,-6.95),world(484,-129,-6.95),world(484,122,-6.95),world(-192,122,-6.95)]);
  const mo=world(-195,-132,-6.98),mx=world(-194,-132,-6.98),my=world(-195,-131,-6.98);$('mat-fabric').setAttribute('transform',`matrix(${mx[0]-mo[0]} ${mx[1]-mo[1]} ${my[0]-mo[0]} ${my[1]-mo[1]} ${mo[0]} ${mo[1]})`);
  for(let half=0;half<2;half++)projectGroundShadow(s,w,h,pr,half,'desk-shadow-',-6.99);
  const origin=[120,-91+12*smooth((480-h)/100)],angle=.14,dx=Math.cos(angle),dy=Math.sin(angle),r=2.1;const pencil=(along,k,rad=r)=>{const a=k*Math.PI/3+.12,u=rad*Math.cos(a);return world(origin[0]+dx*along-dy*u,origin[1]+dy*along+dx*u,-7+r+rad*Math.sin(a))};const facets=[];for(let k=0;k<6;k++){const j=(k+1)%6,score=Math.sin((k+.5)*Math.PI/3+.12);facets.push({score,body:[pencil(0,k),pencil(111,k),pencil(111,j),pencil(0,j)],wood:[pencil(111,k),pencil(123,k,.58),pencil(123,j,.58),pencil(111,j)],tip:[pencil(123,k,.58),pencil(126,k,0),pencil(126,j,0),pencil(123,j,.58)]})}facets.sort((a,b)=>a.score-b.score);facets.forEach((v,i)=>{set('pencil-body-'+i,v.body);set('pencil-wood-'+i,v.wood);set('pencil-tip-'+i,v.tip);setAttr($('pencil-body-'+i),'fill',v.score>.45?'#c99a5f':v.score>-.1?'#b28248':'#987040');setAttr($('pencil-wood-'+i),'fill',v.score>.45?'#d7b991':'#b9946d')});$('pencil-shadow').setAttribute('d',`M${pt(world(...origin,-6.9))} L${pt(world(origin[0]+124,origin[1]+18,-6.9))}`);$('pencil-shadow').setAttribute('stroke-width',Math.max(1.5,pr.sc*3));
@@ -240,7 +260,7 @@ function advanceVariants(now){
  let active=false;
  for(const chapter of chapters){
   if(chapter.value===chapter.target)continue;
-  const duration=380+Math.abs(chapter.target-chapter.from)*80;
+  const duration=640+Math.abs(chapter.target-chapter.from)*140;
   const t=clamp((now-chapter.started)/duration);
   chapter.value=t===1?chapter.target:mix(chapter.from,chapter.target,ease(t));
   active ||= t<1;
@@ -383,7 +403,8 @@ function flightComposite(raw,w,h,baseY){
  renderRequest('hold');
 }
 
-function update(){scheduled=false;const viewportW=stage.clientWidth,viewportH=stage.clientHeight;let [n,t,raw]=scrollMoment();if(reduced){t=t<.5?0:1;raw=t}arrivalCue(n,raw,viewportW,viewportH);const aIndex=chapters[n].value,bIndex=chapters[n+1].value;const storyFrame=[n,raw,aIndex,bIndex,innerWidth,innerHeight,devicePixelRatio||1,viewerLive].join('|');if(storyFrame===previousStoryFrame)return;previousStoryFrame=storyFrame;const introOut=n===0,introIn=n===1;
+function update(){scheduled=false;const viewportW=stage.clientWidth,viewportH=stage.clientHeight;let [n,t,raw]=scrollMoment();if(reduced){t=t<.5?0:1;raw=t}arrivalCue(n,raw,viewportW,viewportH);const aIndex=chapters[n].value,bIndex=chapters[n+1].value;
+const storyFrame=[n,raw,aIndex,bIndex,innerWidth,innerHeight,devicePixelRatio||1,viewerLive].join('|');if(storyFrame===previousStoryFrame)return;previousStoryFrame=storyFrame;const introOut=n===0,introIn=n===1;
 const fixedKey=[innerWidth,innerHeight,devicePixelRatio||1,viewerLive].join('|');
 const fixedNow=introIn&&!reduced&&raw<=.55;
 if(fixedNow&&fixedFlight&&fixedFlight.key===fixedKey){flightComposite(raw,fixedFlight.w,fixedFlight.h,fixedFlight.baseY);return}
@@ -420,10 +441,10 @@ state.finish=s.finish;
 state.materials={};
 function finishColor(view,j){return blend(rgb(finishes[view.first.finish][j]),rgb(finishes[view.last.finish][j]),view.t)}
 for(const [j,k] of ['case','cap','knob'].entries()){
- state.materials[k]=[blend(finishColor(a,j),finishColor(b,j),t),j===2?1:0,j===2?.39:j===0?.57:.36,j===0?1:j===1?2:0];
+ state.materials[k]=[blend(finishColor(a,j),finishColor(b,j),t),j===2?1:0,j===2?.31:j===0?.49:.37,j===0?1:j===1?2:0];
 }
-state.materials.foam=[rgb('#4c4a45'),0,.96,3];
-state.materials.gasket=[blend(rgb('#3c443a'),rgb('#b47c4c'),amount('sound')*.95),0,.95,0];
+state.materials.foam=[rgb('#49443f'),0,.96,3];
+state.materials.gasket=[blend(rgb('#75543a'),rgb('#bd8048'),amount('sound')*.95),0,.95,0];
 // Composite each backdrop in its existing stacking order with its share of the view.
 let covered=0;
 for(let k=0;k<envs.length;k++){
@@ -468,18 +489,20 @@ const sourceAlpha=a.first.kind==='open'?1-smooth(raw/.68):b.first.kind==='open'?
 // Time-based critically damped presentation spring. Native scroll remains authoritative;
 // no intercepted wheel or touch events, no artificial double momentum on trackpads.
 // Exact integration avoids frame-rate-dependent oscillation, even in the CPU renderer.
-let lastNativeY=scrollY;
 function motionFrame(now){
  const target=scrollY,dt=lastMotionTime?clamp((now-lastMotionTime)/1000,0,.16):1/60;lastMotionTime=now;
- const max=Math.max(0,$('track').offsetHeight-stage.offsetHeight),gap=target-presentationY,jump=Math.abs(target-lastNativeY);lastNativeY=target;
- // Long jumps from scrollbar, Home/End or history are navigation, not a gesture.
- if(reduced||jump>innerHeight*3.2){presentationY=target;presentationVelocity=0;}
+ const max=Math.max(0,$('track').offsetHeight-stage.offsetHeight),gap=target-presentationY;
+ if(reduced){presentationY=target;presentationVelocity=0;}
  else{
   // Exact critically damped spring: heavier, longer glide, with continuous velocity on reversal.
-  const x=-gap,omega=6.4,v=presentationVelocity,k=v+omega*x,e=Math.exp(-omega*dt);
-  const next=target+(x+k*dt)*e;presentationY=clamp(next,0,max);presentationVelocity=(v-omega*k*dt)*e;
-  if(next!==presentationY)presentationVelocity=0;
-  if(Math.abs(target-presentationY)<.35&&Math.abs(presentationVelocity)<3){presentationY=target;presentationVelocity=0;}
+  const x=-gap,omega=5.1,v=presentationVelocity,k=v+omega*x,e=Math.exp(-omega*dt);
+  const speedLimit=stage.clientHeight*5;
+  const next=target+(x+k*dt)*e;
+  const step=clamp(next-presentationY,-speedLimit*dt,speedLimit*dt);
+  const bounded=clamp(presentationY+step,0,max);
+  presentationVelocity=bounded===presentationY+step?clamp((v-omega*k*dt)*e,-speedLimit,speedLimit):0;
+  presentationY=bounded;
+  if(Math.abs(target-presentationY)<Math.min(.35,Math.max(0,speedLimit*dt-Math.abs(step)))&&Math.abs(presentationVelocity)<3){presentationY=target;presentationVelocity=0;}
  }
  const variantsMoving=advanceVariants(now);
  update();
@@ -488,7 +511,11 @@ function motionFrame(now){
 function schedule(){if(!scheduled){scheduled=true;requestAnimationFrame(motionFrame)}}
 window.addEventListener('scroll',schedule,{passive:true});
 window.addEventListener('resize',()=>{presentationY=scrollY;presentationVelocity=0;lastMotionTime=0;schedule()});
-window.addEventListener('pageshow',()=>{presentationY=scrollY;presentationVelocity=0;lastMotionTime=0;schedule()});
+window.addEventListener('pageshow',()=>{
+ window.scrollTo({top:0,behavior:'instant'});
+ presentationY=0;presentationVelocity=0;lastMotionTime=0;
+ schedule();
+});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){presentationY=scrollY;presentationVelocity=0;lastMotionTime=0;schedule()}});
 update();schedule();
 
