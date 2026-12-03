@@ -6,8 +6,8 @@ const scenes=[
 {kind:'hero',eyebrow:'open source design',title:'Hojicha44',sub:'sound-focused gasket mount',env:0,az:-.40,el:.56,space:34,zoom:1.16,explode:0,finish:'cream',light:[1.02,1.01,.98],top:38,bottom:12},
 {kind:'statement',eyebrow:'',title:'',sub:'',env:0,az:-.40,el:.56,space:34,zoom:1.16,explode:0,finish:'cream',light:[1.02,1.01,.98],top:38,bottom:12},
 {kind:'sound',eyebrow:'Acoustics',title:'Gasket mount.',sub:'Unlike a rigid tray mount, Poron pads cradle the plate tabs between the case halves, helping isolate the assembly from the enclosure. Designed for a cloud-like typing feel and a deeper, thocky sound signature.',env:8,az:.11,el:.31,space:24,zoom:1.04,focus:1,explode:0,finish:'cream',light:[1,1.01,1],top:31,bottom:8},
-{kind:'wired',eyebrow:'Connectivity',title:'Wired.',sub:'USB-C to host, with TRRS service link between halves',env:7,az:-.18,el:.91,space:23,zoom:.89,explode:0,finish:'cream',light:[1.02,1.01,.99],top:24,bottom:4},
-{kind:'wireless',eyebrow:'Connectivity',title:'Or wireless.',sub:'Bluetooth with no cables',env:7,az:-.13,el:.93,space:108,zoom:.82,explode:0,finish:'cream',light:[1.02,1.01,.99],top:24,bottom:4},
+{kind:'wireless',eyebrow:'',title:'Connectivity',sub:'Bluetooth or USB-C to the host',env:7,az:-.13,el:.93,space:108,zoom:.82,explode:0,finish:'cream',light:[1.02,1.01,.99],top:24,bottom:4},
+{kind:'wired',eyebrow:'',title:'Connectivity',sub:'Bluetooth or USB-C to the host',env:7,az:-.18,el:.91,space:23,zoom:.89,explode:0,finish:'cream',light:[1.02,1.01,.99],top:24,bottom:4},
 {kind:'layer',eyebrow:'Layer 0 · Base',title:'QWERTY',sub:'',env:1,az:0,el:1.565,space:28,zoom:1.04,explode:0,finish:'cream',layer:0,light:[1,1.01,1],top:26,bottom:9},
 {kind:'layer',eyebrow:'Layer 1 · Hold L1',title:'Numbers & symbols',sub:'',env:1,az:0,el:1.565,space:28,zoom:1.04,explode:0,finish:'cream',layer:1,light:[1,1.01,1],top:26,bottom:9},
 {kind:'layer',eyebrow:'Layer 2 · Hold L2',title:'Navigation',sub:'',env:1,az:0,el:1.565,space:28,zoom:1.04,explode:0,finish:'cream',layer:2,light:[1,1.01,1],top:26,bottom:9},
@@ -19,8 +19,32 @@ const scenes=[
 {kind:'open',eyebrow:'Open source',title:'Make it yours.',sub:'One shared specification for the layout, plate, case, and ZMK keymap. Modify the parameters, rebuild the parts, and share your improvements!',env:2,az:.18,el:1.17,space:38,zoom:1.13,explode:0,finish:'cream',light:[1,1.02,1],top:34,bottom:14},
 {kind:'end',eyebrow:'Hojicha44',title:'Coming soon.',sub:'',env:6,az:-.28,el:.75,space:30,zoom:1.00,explode:0,finish:'cream',light:[.94,.98,.92],dark:true,top:32,bottom:37}
 ];
+// The original views are now stops within three chapters.
+const chapters=[
+ [0], [1], [2],
+ [3,'Connection',['Wireless','Wired']],
+ [5,'Firmware layer',['Base','Symbols','Navigation','Adjust']],
+ [9],
+ [10,'Finish',['Graphite','Sage','Hojicha']],
+ [13], [14]
+].map(([first,label,options])=>({first,label,options,value:first,target:first}));
+
+function sceneAt(index){
+ const first=scenes[Math.floor(index)],last=scenes[Math.ceil(index)],t=index%1;
+ const result={first,last,t};
+ for(const key of ['az','el','space','explode','zoom','top','bottom','focus']){
+  result[key]=mix(first[key]||0,last[key]||0,t);
+ }
+ result.light=blend(first.light,last.light,t);
+ return result;
+}
+const sceneAmount=(scene,test)=>(test(scene.first)?1-scene.t:0)+(test(scene.last)?scene.t:0);
+const isKind=kind=>scene=>scene.kind===kind;
+const isConnection=scene=>scene.kind==='wired'||scene.kind==='wireless';
 layers.push({code:'L3 · Adjust',l:['·','Boot','Reset','BT clr',...Array(18).fill('·')],r:Array(22).fill('·')});
-const legendRoot=$('legends'),legendObjects=MODEL.objects.filter(o=>o[2]==='cap');let layerNow=-1;
+const legendRoot=$('legends'),legendObjects=MODEL.objects.filter(o=>o[2]==='cap');
+const layerTriggers=['L1','L2'].map((label,half)=>layers[0][half?'r':'l'].indexOf(label));
+let layerNow=-1;
 const legendCanvas=document.createElement('canvas');legendCanvas.style.cssText='opacity:1;mask-image:none;-webkit-mask-image:none';legendRoot.append(legendCanvas);const legendCtx=legendCanvas.getContext('2d'),inkCache=new Map();
 const crown=[[6.397, 6.099, 6.047, 6.098, 6.388], [6.9, 6.591, 6.521, 6.594, 6.91], [7.581, 7.321, 7.293, 7.322, 7.58]];
 function crownZ(x,y){const u=clamp((x+5)/2.5,0,4),v=clamp((y+2)/2,0,2),i=Math.min(3,Math.floor(u)),j=Math.min(1,Math.floor(v));return mix(mix(crown[j][i],crown[j][i+1],u-i),mix(crown[j+1][i],crown[j+1][i+1],u-i),v-j)}
@@ -29,45 +53,105 @@ function setLayer(i){layerNow=i}
 // Draw each complete glyph run directly at the final backing-store resolution.
 // A local tangent plane follows the keycap crown and rotation without raster strip seams.
 function legendMetrics(raw){const label=displayLabel(raw),mobile=innerWidth<701,cacheKey=label+'|'+mobile;if(inkCache.has(cacheKey))return inkCache.get(cacheKey);const ctx=legendCtx;const family='"Helvetica Neue", Arial, sans-serif';let size=100;ctx.font=`400 ${size}px ${family}`;let m=ctx.measureText(label);const maxWidth=mobile?9.5:8.4,idealSize=mobile?4.6:3.85,scale=Math.min(idealSize/100,maxWidth/Math.max(1,m.actualBoundingBoxLeft+m.actualBoundingBoxRight));const result={label,font:`400 ${size}px ${family}`,scale,x:(m.actualBoundingBoxLeft-m.actualBoundingBoxRight)/2,y:(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2};inkCache.set(cacheKey,result);return result}
-function printLegends(s,w,h,pr){if(layerNow<0||Number(legendRoot.style.opacity)<.001)return;const d=Math.min(3,Math.max(2,devicePixelRatio||1)),W=Math.round(w*d),H=Math.round(h*d);if(legendCanvas.width!==W||legendCanvas.height!==H){legendCanvas.width=W;legendCanvas.height=H}const ctx=legendCtx;ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,w,h);ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.fillStyle='#344137';ctx.globalAlpha=.94;for(const o of legendObjects){const [name,half,mat,x,y,z,angle,offset,key]=o;const raw=layers[layerNow][half===0?'l':'r'][key];if(!raw||raw.trim()==='·')continue;const ink=legendMetrics(raw.trim()),c=Math.cos(angle),sn=Math.sin(angle);const point=(u,v)=>pr.point(x+c*u-sn*v,y+sn*u+c*v,z+crownZ(u,v)+.025,half,offset);const v=-.55,O=point(0,v),A=point(1,v),B=point(0,v-1),k=d*ink.scale;ctx.setTransform((A[0]-O[0])*k,(A[1]-O[1])*k,(B[0]-O[0])*k,(B[1]-O[1])*k,O[0]*d,O[1]*d);ctx.font=ink.font;ctx.fillText(ink.label,ink.x,ink.y)}ctx.globalAlpha=1;ctx.setTransform(d,0,0,d,0,0)}
+function printLegends(s,w,h,pr){
+ if(layerNow<0||Number(legendRoot.style.opacity)<.001)return;
+ const d=Math.min(3,Math.max(2,devicePixelRatio||1)),W=Math.round(w*d),H=Math.round(h*d);
+ if(legendCanvas.width!==W||legendCanvas.height!==H){legendCanvas.width=W;legendCanvas.height=H}
+ const ctx=legendCtx;
+ ctx.setTransform(d,0,0,d,0,0);
+ ctx.clearRect(0,0,w,h);
+ ctx.textAlign='left';
+ ctx.textBaseline='alphabetic';
+ for(const [,half,,x,y,z,angle,offset,key] of legendObjects){
+  const held=key===layerTriggers[half]&&(layerNow===3||layerNow===half+1);
+  const raw=held?'L'+(half+1):layers[layerNow][half===0?'l':'r'][key];
+  if(!raw||raw.trim()==='·')continue;
+  const ink=legendMetrics(raw.trim()),c=Math.cos(angle),sn=Math.sin(angle);
+  const point=(u,v)=>pr.point(x+c*u-sn*v,y+sn*u+c*v,z+crownZ(u,v)+.025,half,offset);
+  const v=-.55,O=point(0,v),A=point(1,v),B=point(0,v-1);
+  const [ax,ay]=[(A[0]-O[0])*d,(A[1]-O[1])*d];
+  const [bx,by]=[(B[0]-O[0])*d,(B[1]-O[1])*d];
+  const k=ink.scale;
+  ctx.setTransform(ax*k,ay*k,bx*k,by*k,O[0]*d,O[1]*d);
+  ctx.fillStyle=held?'#382718':'#344137';
+  ctx.globalAlpha=held?1:.94;
+  ctx.font=ink.font;
+  ctx.fillText(ink.label,ink.x,ink.y);
+ }
+ ctx.globalAlpha=1;
+ ctx.setTransform(d,0,0,d,0,0);
+}
 function halfOffset(s,half){const stack=s.stack||0,desk=s.desk||0,wireless=s.wireless||0;return [mix((half===0?-1:1)*s.space*.5,half===0?84.5:-84.5,stack),mix(desk*(half===0?-3-4*wireless:6+4*wireless),half===0?70:-70,stack)]}
 function layoutHalfPose(s,half){const [x,y]=halfOffset(s,half),pivot=half===0?73:219.5,angle=(s.desk||0)*(half===0?-.09:.13)+(s.wireless||0)*(half===0?-.13:.12),c=Math.cos(angle),sn=Math.sin(angle);return {x,y,pivot,c,sn}}
 function poseXY(s,half,x,y){const p=halfPose(s,half);return [p.pivot+(x-p.pivot)*p.c-y*p.sn+p.x,(x-p.pivot)*p.sn+y*p.c+p.y]}
-function layoutCamera(s,w,h){const fullW=w;w=w*(1-(s.openCrop||0));const ex=s.explode/100,focus=s.solo?1:(s.focus||0),extra=(s.extraTop||0),top=(s.frameTop||0)*h,bottom=(s.frameBottom||0)*h,effectiveH=Math.max(1,h-top-bottom-extra),aspect=w/effectiveH,span=(405+s.space*.62+ex*37)/s.zoom,sy=Math.max(span/aspect,175+ex*155);const mobile=innerWidth<701,closeY=Math.max(mobile?91:78,(mobile?178:238)/aspect)*(1+.36*(s.wing||0));const baseY=mix(sy,Math.max(184/aspect,288),s.stack||0),yy=baseY*Math.pow(closeY/baseY,focus),xx=yy*aspect,pan=1-Math.pow(1-focus,1.35);const center=[mix(145.75,231+s.space*.5-11.5*(s.wing||0),pan),mix(1,-3.4,pan),mix(5+ex*45,.1,focus)];if(top+bottom+extra>0){const a=s.az,e=s.el,d=(top-bottom+extra)*.5*xx/w;center[0]-=Math.sin(a)*Math.sin(e)*d;center[1]+=Math.cos(a)*Math.sin(e)*d;center[2]+=Math.cos(e)*d}const shift=(fullW-w)*.5*xx/w;if(shift){center[0]+=Math.cos(s.az)*shift;center[1]+=Math.sin(s.az)*shift}return {sx:xx*fullW/w,sy:yy*h/effectiveH,center}}
+function layoutCamera(s,w,h){const fullW=w;w=s.viewFrame?.width||fullW;const ex=s.explode/100,focus=s.solo?1:(s.focus||0),extra=(s.extraTop||0),top=(s.frameTop||0)*h,bottom=(s.frameBottom||0)*h,effectiveH=Math.max(1,h-top-bottom-extra),aspect=w/effectiveH,span=s.assemblyDetail?194:(405+s.space*.62+ex*37)/s.zoom,sy=Math.max(span/aspect,s.assemblyDetail?232:175+ex*155);const mobile=innerWidth<701,closeY=Math.max(mobile?91:78,(mobile?178:238)/aspect)*(1+.36*(s.wing||0));const baseY=mix(sy,Math.max(184/aspect,288),s.stack||0),yy=baseY*Math.pow(closeY/baseY,focus),xx=yy*aspect,pan=1-Math.pow(1-focus,1.35);const center=[s.assemblyDetail?231+s.space*.5:mix(145.75,231+s.space*.5-11.5*(s.wing||0),pan),mix(1,-3.4,pan),mix(5+ex*45,.1,focus)];if(top+bottom+extra>0){const a=s.az,e=s.el,d=(top-bottom+extra)*.5*xx/w;center[0]-=Math.sin(a)*Math.sin(e)*d;center[1]+=Math.cos(a)*Math.sin(e)*d;center[2]+=Math.cos(e)*d}const shift=((fullW-w)*.5-(s.viewFrame?.left||0))*xx/w;if(shift){center[0]+=Math.cos(s.az)*shift;center[1]+=Math.sin(s.az)*shift}return {sx:xx*fullW/w,sy:yy*h/effectiveH,center}}
 // Resolve the actual held composition before interpolating it. Responsive insets,
 // stack layout and desk framing are constraints at the endpoints, not waypoints.
 let endpointViewport='',endpointCache=[];
 function sceneEndpoint(index,w,h){
  const key=w+'|'+h+'|'+(innerWidth<701);if(endpointViewport!==key){endpointViewport=key;endpointCache=[]}
  if(endpointCache[index])return endpointCache[index];
- const scene=scenes[index],mobile=innerWidth<701,desk=+(scene.kind==='wired'||scene.kind==='wireless'),wireless=+(scene.kind==='wireless'),layer=+(scene.kind==='layer'),annot=+(scene.kind==='sound'||scene.kind==='assembly'),open=+(scene.kind==='open');
- const frameTop=scene.top+(mobile?3-desk*4:0),frameBottom=scene.bottom+(mobile?3+open*23+desk*8:0);
- const pose={...scene,focus:scene.focus||0,stack:mobile?layer:0,desk,wireless,wing:0,solo:0,extraTop:frameTop*desk*h/100,openCrop:mobile?0:open*.37,frameTop:frameTop*(1-desk)/100,frameBottom:frameBottom/100,zoom:scene.zoom*(mobile?mix(mix(.91,1,layer),.84,annot)*mix(1,1.18,desk):1)};
+ const scene=scenes[index],mobile=innerWidth<701,desk=+isConnection(scene),wireless=+(scene.kind==='wireless'),layer=+(scene.kind==='layer'),annot=+(scene.kind==='sound'||scene.kind==='assembly'),open=+(scene.kind==='open');
+ // Reserve room for the dock in short viewports, where the desk reaches the bottom edge.
+ const dockInset=(desk?5:layer||scene.kind==='finish'?10:0)*smooth((480-h)/100);
+ const openInset=mobile?open*(23+4*smooth((680-h)/110)):0;
+ const compactAssembly=mobile&&scene.kind==='assembly';
+ const frameTop=scene.top+(mobile?3-desk*4:0),frameBottom=scene.bottom+(mobile?3+desk*8:0)+openInset+dockInset+(compactAssembly?17:0);
+ // The desktop camera uses the actual first grid column as its viewport.
+ let viewFrame;
+ if(open&&!mobile){
+  const bounds=$('open-model-frame').getBoundingClientRect();
+  viewFrame={width:bounds.width,left:bounds.left-stage.getBoundingClientRect().left};
+ }
+ if(scene.kind==='assembly'){
+  const labelRoom=mobile?w*.12:Math.min(w*.20,150);
+  viewFrame={width:w-labelRoom,left:labelRoom*.14};
+ }
+ const pose={...scene,focus:scene.focus||0,stack:mobile?layer:0,desk,wireless,wing:0,solo:0,extraTop:frameTop*desk*h/100,viewFrame,assemblyDetail:compactAssembly,frameTop:frameTop*(1-desk)/100,frameBottom:frameBottom/100,zoom:scene.zoom*(mobile?mix(mix(.91,1,layer),.84,annot)*mix(1,1.18,desk):1)};
  const c=layoutCamera(pose,w,h),scale=w/c.sx;
  const halves=[layoutHalfPose(pose,0),layoutHalfPose(pose,1)];
+ if(compactAssembly)halves[0].x-=105;
  return endpointCache[index]={c,scale,halves,az:scene.az,el:scene.el};
 }
 // The sound chapter follows the right half; all other chapters follow the shared
 // board midpoint. Interpolate projected position, scale and depth in view space.
 function directAnchor(endpoint,solo){const p=endpoint.halves[1];return solo?[p.pivot+p.x,p.y,5]:[145.75,1,5]}
 function cameraCoordinates(endpoint,anchor){const {c,scale,az,el}=endpoint,ca=Math.cos(az),sa=Math.sin(az),se=Math.sin(el),ce=Math.cos(el),dx=anchor[0]-c.center[0],dy=anchor[1]-c.center[1],dz=anchor[2]-c.center[2];return [(ca*dx+sa*dy)*scale,-(-sa*se*dx+ca*se*dy+ce*dz)*scale,sa*ce*dx-ca*ce*dy+se*dz]}
+function interpolateCamera(A,B,t,az,el,w,h,solo=false){
+ if(t<=0)return A.c;
+ if(t>=1)return B.c;
+ const anchorA=directAnchor(A,solo),anchorB=directAnchor(B,solo),anchor=blend(anchorA,anchorB,t);
+ const a=cameraCoordinates(A,anchorA),b=cameraCoordinates(B,anchorB),scale=mix(A.scale,B.scale,t);
+ const [x,y,z]=blend(a,b,t),ca=Math.cos(az),sa=Math.sin(az),se=Math.sin(el),ce=Math.cos(el),dx=x/scale,dy=-y/scale;
+ return {sx:w/scale,sy:h/scale,center:[anchor[0]-ca*dx+sa*se*dy-sa*ce*z,anchor[1]-sa*dx-ca*se*dy+ca*ce*z,anchor[2]-ce*dy-se*z]};
+}
+function interpolateHalf(A,B,t){
+ if(t<=0)return A;
+ if(t>=1)return B;
+ const angle=mix(Math.atan2(A.sn,A.c),Math.atan2(B.sn,B.c),t);
+ return {x:mix(A.x,B.x,t),y:mix(A.y,B.y,t),pivot:A.pivot,c:Math.cos(angle),sn:Math.sin(angle)};
+}
+function endpointAt(index,w,h){
+ const A=sceneEndpoint(Math.floor(index),w,h),t=index%1;
+ if(!t)return A;
+ const B=sceneEndpoint(Math.ceil(index),w,h),az=mix(A.az,B.az,t),el=mix(A.el,B.el,t);
+ const c=interpolateCamera(A,B,t,az,el,w,h);
+ return {c,scale:w/c.sx,az,el,halves:A.halves.map((half,i)=>interpolateHalf(half,B.halves[i],t))};
+}
 let directCameraMemo=null;
+function directPose(s,w,h){
+ const t=s.directT,key=[s.directSegment,s.directA,s.directB,t,w,h,innerWidth<701].join('|');
+ if(directCameraMemo?.key===key)return directCameraMemo;
+ const A=endpointAt(s.directA,w,h),B=endpointAt(s.directB,w,h);
+ const camera=interpolateCamera(A,B,t,s.az,s.el,w,h,s.directSegment===2);
+ const halves=A.halves.map((half,i)=>interpolateHalf(half,B.halves[i],t));
+ return directCameraMemo={key,camera,halves};
+}
 function camera(s,w,h){
- if(s.directSegment==null)return layoutCamera(s,w,h); // original hero and flying entrance
- const n=s.directSegment,t=s.directT,key=[n,t,w,h,innerWidth<701].join('|');
- if(directCameraMemo?.key===key)return directCameraMemo.value;
- const A=sceneEndpoint(n,w,h),B=sceneEndpoint(n+1,w,h);let value;
- if(t<=0)value=A.c;else if(t>=1)value=B.c;else{
-  const solo=n===2,anchorA=directAnchor(A,solo),anchorB=directAnchor(B,solo),anchor=blend(anchorA,anchorB,t),a=cameraCoordinates(A,anchorA),b=cameraCoordinates(B,anchorB),scale=mix(A.scale,B.scale,t),[x,y,z]=blend(a,b,t),ca=Math.cos(s.az),sa=Math.sin(s.az),se=Math.sin(s.el),ce=Math.cos(s.el),dx=x/scale,dy=-y/scale;
-  value={sx:w/scale,sy:h/scale,center:[anchor[0]-ca*dx+sa*se*dy-sa*ce*z,anchor[1]-sa*dx-ca*se*dy+ca*ce*z,anchor[2]-ce*dy-se*z]};
- }
- directCameraMemo={key,value};return value;
+ return s.directSegment==null?layoutCamera(s,w,h):directPose(s,w,h).camera;
 }
 function halfPose(s,half){
- if(s.directSegment==null)return layoutHalfPose(s,half);
- const w=s.directW,h=s.directH,A=sceneEndpoint(s.directSegment,w,h).halves[half],B=sceneEndpoint(s.directSegment+1,w,h).halves[half],t=s.directT;
- if(t<=0)return A;if(t>=1)return B;
- const angle=mix(Math.atan2(A.sn,A.c),Math.atan2(B.sn,B.c),t);return {x:mix(A.x,B.x,t),y:mix(A.y,B.y,t),pivot:A.pivot,c:Math.cos(angle),sn:Math.sin(angle)};
+ return s.directSegment==null?layoutHalfPose(s,half):directPose(s,s.directW,s.directH).halves[half];
 }
 // Exaggerated spacing in the explanatory cutaway only; manufacturing geometry is unchanged.
 function acousticLift(mat,off,focus){const a=smooth((focus-.55)/.45);return a*(mat==='gasket'?(off===58?.025:-.025):0)}
@@ -75,7 +159,7 @@ function projection(s,w,h){const a=s.az,e=s.el,sa=Math.sin(a),ca=Math.cos(a),se=
 const svg=$('callouts'),ns='http://www.w3.org/2000/svg';let calloutKind='',calloutMode='',calloutNodes=new Map();
 function calloutNode(label,tag,cls=''){const k=label+'|'+tag;let node=calloutNodes.get(k);if(!node){node=document.createElementNS(ns,tag);if(cls)node.setAttribute('class',cls);svg.append(node);calloutNodes.set(k,node)}return node}
 const calloutSets={assembly:[['Keycaps',291.5,30,9,140],['Magnetic cover',310,-3,5,100],['Switches',291.5,30,3,75],['Plate',309,-3,2,47],['PCB',304,-3,0,0],['Optional foam',302,-3,-3.3,-27],['Bottom case',310,-3,-3,-52]],sound:[['Upper Poron',196.638,59.806,3.15,0],['Suspended plate',300.8333,14.8667,2.2,0],['Lower Poron',170.394,-55.475,-.275,0],['Case pocket',309.35,-8.75,-1.55,0],['Optional foam',180.375,-53.6125,-3.3,0]]};
-function projectCallouts(s,w,h,pr){const rows=calloutSets[calloutKind];if(!rows||Number(svg.style.opacity)<.001)return;const mode=calloutKind+'|'+(innerWidth<701);if(mode!==calloutMode){svg.replaceChildren();calloutNodes.clear();calloutMode=mode}svg.setAttribute('viewBox',`0 0 ${w} ${h}`);const mobile=innerWidth<701,sound=calloutKind==='sound',small=mobile?11:14,labelWidth=mobile?90:138;let items=rows.map(([label,x,y,z,offset],i)=>{if(sound){const spec=[['gasket',58],['plate',47],['gasket',30],['case',-52],['foam',-27]][i];z+=acousticLift(...spec,s.focus)}const [ax,ay]=pr.point(x,y,z,1,offset);return {label,ax,ay,ly:ay}}).sort((a,b)=>a.ay-b.ay);function line(it,tx,ly,side){const {ax,ay,label}=it;const mid=side===1?Math.max(ax+9,tx-13):Math.min(ax-9,tx+13);const path=calloutNode(label,'path');path.setAttribute('d',`M${ax} ${ay} L${mid} ${ly} L${tx} ${ly}`);const dot=calloutNode(label,'circle');dot.setAttribute('cx',ax);dot.setAttribute('cy',ay);dot.setAttribute('r',mobile?1.5:2.2);const text=calloutNode(label,'text');text.setAttribute('x',tx+side*7);text.setAttribute('y',ly+small*.32);text.setAttribute('text-anchor',side===1?'start':'end');if(text.textContent!==label)text.textContent=label}
+function projectCallouts(s,w,h,pr){const rows=calloutSets[calloutKind];if(!rows||Number(svg.style.opacity)<.001)return;const mode=calloutKind+'|'+(innerWidth<701);if(mode!==calloutMode){svg.replaceChildren();calloutNodes.clear();calloutMode=mode}svg.setAttribute('viewBox',`0 0 ${w} ${h}`);const mobile=innerWidth<701,sound=calloutKind==='sound',small=mobile?11:14,labelWidth=mobile?90:138;let items=rows.map(([label,x,y,z,offset],i)=>{if(sound){const spec=[['gasket',58],['plate',47],['gasket',30],['case',-52],['foam',-27]][i];z+=acousticLift(...spec,s.focus)}const [ax,ay]=pr.point(x,y,z,1,offset);return {label,index:i,ax,ay,ly:ay}}).sort((a,b)=>a.ay-b.ay);function line(it,tx,ly,side){const {ax,ay,label}=it;const mid=side===1?Math.max(ax+9,tx-13):Math.min(ax-9,tx+13);const path=calloutNode(label,'path');path.setAttribute('d',`M${ax} ${ay} L${mid} ${ly} L${tx} ${ly}`);const dot=calloutNode(label,'circle');dot.setAttribute('cx',ax);dot.setAttribute('cy',ay);dot.setAttribute('r',mobile?1.5:2.2);const text=calloutNode(label,'text');text.setAttribute('x',tx+side*7);text.setAttribute('y',ly+small*.32);text.setAttribute('text-anchor',side===1?'start':'end');if(text.textContent!==label)text.textContent=label}
 if(sound){
 // Sound anchors are measured from the right-half meshes, not approximate screen positions.
 // Each callout uses a different visible region; label positions follow projected geometry.
@@ -90,7 +174,27 @@ const path=calloutNode(it.label,'path');path.setAttribute('d',`M${it.ax} ${it.ay
 const c=calloutNode(it.label,'circle','number-dot');c.setAttribute('cx',tx);c.setAttribute('cy',ly);c.setAttribute('r',8);
 const t=calloutNode(it.label,'text','number-text');t.setAttribute('x',tx);t.setAttribute('y',ly+3.5);t.setAttribute('text-anchor','middle');if(t.textContent!==String(k+1))t.textContent=k+1;
 }return}
-const gap=small+6;for(let i=0;i<items.length;i++)items[i].ly=Math.max(items[i].ay,i?items[i-1].ly+gap:small);const overflow=Math.max(0,items.at(-1).ly-h+small);if(overflow)items.forEach(item=>item.ly-=overflow);const lx=Math.min(w-labelWidth-12,Math.max(...items.map(o=>o.ax))+(mobile?9:35));for(const it of items)line(it,Math.max(it.ax+4,lx-5),it.ly,1)}
+const gap=mobile?20:small+6;
+const top=mobile?h*.22:small,bottom=mobile?h*.76:h-small;
+for(let i=0;i<items.length;i++)items[i].ly=Math.max(items[i].ay,i?items[i-1].ly+gap:top);
+const overflow=Math.max(0,items.at(-1).ly-bottom);
+if(overflow)items.forEach(item=>item.ly-=overflow);
+if(mobile){
+ const rail=Math.min(w-13,Math.max(...items.map(item=>item.ax))+14);
+ for(const {label,index,ax,ay,ly} of items){
+  const path=calloutNode(label,'path');
+  path.setAttribute('d',`M${ax} ${ay} L${rail-9} ${ly}`);
+  const dot=calloutNode(label,'circle','number-dot');
+  dot.setAttribute('cx',rail);dot.setAttribute('cy',ly);dot.setAttribute('r',8);
+  const number=calloutNode(label,'text','number-text');
+  number.setAttribute('x',rail);number.setAttribute('y',ly+3.5);
+  number.setAttribute('text-anchor','middle');number.textContent=index+1;
+ }
+ return;
+}
+const rail=Math.min(w-labelWidth-12,Math.max(...items.map(item=>item.ax))+35);
+for(const item of items)line(item,rail,item.ly,1);
+}
 const desk=$('desk-props'),cable=$('desk-cable');
 const deskAssets=['mat-fabric.webp','desk-surface.webp','shadow-0.png','shadow-1.png'].map(name=>{const im=new Image();im.src='assets/'+name;im.decode?.().catch(()=>{});return im});
 const setStyle=(el,k,v)=>{v=String(v);if(el.style[k]!==v)el.style[k]=v};
@@ -102,7 +206,7 @@ function drawDesk(s,w,h,pr){if((s.desk||0)<.002){if(desk.style.display!=='none')
  set('mat-top',corners.map(([x,y])=>world(x,y,-7)));set('mat-edge',[world(-195,-132,-7),world(487,-132,-7),world(487,-132,-9),world(-195,-132,-9)]);set('mat-binding',[world(-192,-129,-6.95),world(484,-129,-6.95),world(484,122,-6.95),world(-192,122,-6.95)]);
  const mo=world(-195,-132,-6.98),mx=world(-194,-132,-6.98),my=world(-195,-131,-6.98);$('mat-fabric').setAttribute('transform',`matrix(${mx[0]-mo[0]} ${mx[1]-mo[1]} ${my[0]-mo[0]} ${my[1]-mo[1]} ${mo[0]} ${mo[1]})`);
  for(let half=0;half<2;half++)projectGroundShadow(s,w,h,pr,half,'desk-shadow-',-6.99);
- const origin=[120,-91],angle=.14,dx=Math.cos(angle),dy=Math.sin(angle),r=2.1;const pencil=(along,k,rad=r)=>{const a=k*Math.PI/3+.12,u=rad*Math.cos(a);return world(origin[0]+dx*along-dy*u,origin[1]+dy*along+dx*u,-7+r+rad*Math.sin(a))};const facets=[];for(let k=0;k<6;k++){const j=(k+1)%6,score=Math.sin((k+.5)*Math.PI/3+.12);facets.push({score,body:[pencil(0,k),pencil(111,k),pencil(111,j),pencil(0,j)],wood:[pencil(111,k),pencil(123,k,.58),pencil(123,j,.58),pencil(111,j)],tip:[pencil(123,k,.58),pencil(126,k,0),pencil(126,j,0),pencil(123,j,.58)]})}facets.sort((a,b)=>a.score-b.score);facets.forEach((v,i)=>{set('pencil-body-'+i,v.body);set('pencil-wood-'+i,v.wood);set('pencil-tip-'+i,v.tip);setAttr($('pencil-body-'+i),'fill',v.score>.45?'#c99a5f':v.score>-.1?'#b28248':'#987040');setAttr($('pencil-wood-'+i),'fill',v.score>.45?'#d7b991':'#b9946d')});$('pencil-shadow').setAttribute('d',`M${pt(world(120,-91,-6.9))} L${pt(world(244,-73,-6.9))}`);$('pencil-shadow').setAttribute('stroke-width',Math.max(1.5,pr.sc*3));
+ const origin=[120,-91+12*smooth((480-h)/100)],angle=.14,dx=Math.cos(angle),dy=Math.sin(angle),r=2.1;const pencil=(along,k,rad=r)=>{const a=k*Math.PI/3+.12,u=rad*Math.cos(a);return world(origin[0]+dx*along-dy*u,origin[1]+dy*along+dx*u,-7+r+rad*Math.sin(a))};const facets=[];for(let k=0;k<6;k++){const j=(k+1)%6,score=Math.sin((k+.5)*Math.PI/3+.12);facets.push({score,body:[pencil(0,k),pencil(111,k),pencil(111,j),pencil(0,j)],wood:[pencil(111,k),pencil(123,k,.58),pencil(123,j,.58),pencil(111,j)],tip:[pencil(123,k,.58),pencil(126,k,0),pencil(126,j,0),pencil(123,j,.58)]})}facets.sort((a,b)=>a.score-b.score);facets.forEach((v,i)=>{set('pencil-body-'+i,v.body);set('pencil-wood-'+i,v.wood);set('pencil-tip-'+i,v.tip);setAttr($('pencil-body-'+i),'fill',v.score>.45?'#c99a5f':v.score>-.1?'#b28248':'#987040');setAttr($('pencil-wood-'+i),'fill',v.score>.45?'#d7b991':'#b9946d')});$('pencil-shadow').setAttribute('d',`M${pt(world(...origin,-6.9))} L${pt(world(origin[0]+124,origin[1]+18,-6.9))}`);$('pencil-shadow').setAttribute('stroke-width',Math.max(1.5,pr.sc*3));
  setStyle(cable,'display','none');setStyle(cable,'opacity',0); // Cable geometry is rendered in the depth-tested model pass.
 
 }
@@ -110,14 +214,67 @@ function projectGroundShadow(s,w,h,pr,half,prefix,z){const x=half===0?-50:119,y=
 let overlayProjectionKey='',overlayLegendKey='',overlayCalloutKey='';
 function projectLegends(s,w,h){if(!w||!h)return;const cam=camera(s,w,h),L=halfPose(s,0),R=halfPose(s,1),key=[w,h,devicePixelRatio||1,cam.sx,...cam.center,s.az,s.el,s.explode,s.desk,s.focus,s.stack,s.solo,s.wing,L.x,L.y,L.c,L.sn,R.x,R.y,R.c,R.sn].join('|');const legendVisible=Number(legendRoot.style.opacity)>.001,calloutVisible=Number(svg.style.opacity)>.001;const lk=legendVisible?key+'|'+layerNow:'hidden',ck=calloutVisible?key+'|'+calloutKind:'hidden';if(key===overlayProjectionKey&&lk===overlayLegendKey&&ck===overlayCalloutKey)return;const pr=projection(s,w,h);if(key!==overlayProjectionKey){const sh=$('studio-shadows');sh.setAttribute('viewBox',`0 0 ${w} ${h}`);const sha=(1-s.desk)*(1-s.focus)*(1-s.explode/100)*(1-s.stack)*.8*(s.solo?0:1)*(1-.66*(s.wing||0));sh.style.opacity=sha;if(sha>.001)for(let half=0;half<2;half++)projectGroundShadow(s,w,h,pr,half,'studio-shadow-',-6.7);drawDesk(s,w,h,pr);overlayProjectionKey=key}if(lk!==overlayLegendKey){printLegends(s,w,h,pr);overlayLegendKey=lk}if(ck!==overlayCalloutKey){projectCallouts(s,w,h,pr);overlayCalloutKey=ck}}
 let visible=-1,scheduled=false;const stage=$('stage'),envs=[...document.querySelectorAll('.env')],topbar=document.querySelector('.topbar');
-function showCopy(i){if(visible===i)return;visible=i;const s=scenes[i];$('headline').className='headline '+s.kind;stage.classList.toggle('end',s.kind==='end');for(const [id,k] of [['eyebrow','eyebrow'],['title','title'],['subtitle','sub']]){$(id).textContent=s[k];$(id).style.display=s[k]?'':'none'}if(s.layer!==undefined)setLayer(s.layer);calloutKind=s.kind;if(!viewerLive){$('fallback').src='assets/'+(s.explode?'exploded-bright.webp':s.layer!==undefined?'top-bright.webp':s.finish==='dark'?'hero-dark.webp':'hero-bright.webp')}}
+function showCopy(i){if(visible===i)return;visible=i;const s=scenes[i];$('headline').className='headline '+s.kind;stage.classList.toggle('end',s.kind==='end');for(const [id,k] of [['eyebrow','eyebrow'],['title','title'],['subtitle','sub']]){if($(id).textContent!==s[k])$(id).textContent=s[k];$(id).style.display=s[k]?'':'none'}if(s.layer!==undefined)setLayer(s.layer);calloutKind=s.kind;if(!viewerLive){$('fallback').src='assets/'+(s.explode?'exploded-bright.webp':s.layer!==undefined?'top-bright.webp':s.finish==='dark'?'hero-dark.webp':'hero-bright.webp')}}
 // Scroll travel in viewport units: deliberate plateaus, followed by a C2-continuous transition.
-const holds=[.21,.65,.54,.44,.44,.38,.38,.38,.38,.54,.42,.42,.42,.54,.45],moves=[1,1.50,1.24,.90,.90,.38,.38,.38,1.08,1.12,.84,.84,.94,1.06];
+const holds=[.21,.65,.54,.44,.38,.54,.42,.54,.45],moves=[1,1.50,1.24,.90,1.08,1.12,.94,1.06];
 const travelScale=1.24*3.5; // 3.5 times the V2.22 native scroll distance
 const spans=holds.map((v,i)=>v+(moves[i]||0)),total=spans.reduce((a,b)=>a+b,0);let cum=0;const stops=spans.map((v,i)=>{const x=cum;cum+=v;return x});
 [...$('track').children].forEach((el,i)=>el.style.height=`${(spans[i]+(i===spans.length-1?1:0))*100*travelScale-(i===spans.length-1?(travelScale-1)*100:0)}svh`);
 window.cyphericoScrollStops=stops.map((v,i)=>(v+holds[i]*.5)/total);
 const ease=x=>{x=clamp(x);return x*x*x*(x*(6*x-15)+10)};
+const sliderDock=$('variant-control'),slider=$('variant-slider'),sliderLabels=$('variant-labels');
+let sliderChapter=-1;
+function selectVariant(chapter,value){
+ chapter.target=chapter.first+value;
+ chapter.from=chapter.value;
+ chapter.started=performance.now();
+ if(reduced)chapter.value=chapter.target;
+}
+slider.addEventListener('input',()=>{
+ const chapter=chapters[sliderChapter],value=Number(slider.value);
+ slider.setAttribute('aria-valuetext',chapter.options[value]);
+ selectVariant(chapter,value);
+ schedule();
+});
+function advanceVariants(now){
+ let active=false;
+ for(const chapter of chapters){
+  if(chapter.value===chapter.target)continue;
+  const duration=380+Math.abs(chapter.target-chapter.from)*80;
+  const t=clamp((now-chapter.started)/duration);
+  chapter.value=t===1?chapter.target:mix(chapter.from,chapter.target,ease(t));
+  active ||= t<1;
+ }
+ return active;
+}
+function showSlider(n,t){
+ const index=t<.5?n:n+1,chapter=chapters[index];
+ const weight=t<.5?1-t:t;
+ const alpha=chapter.options?smooth((weight-.60)/.36):0;
+ if(alpha>.001&&sliderChapter!==index){
+  sliderChapter=index;
+  slider.max=chapter.options.length-1;
+  slider.value=chapter.target-chapter.first;
+  slider.setAttribute('aria-label',chapter.label);
+  slider.setAttribute('aria-valuetext',chapter.options[Number(slider.value)]);
+  sliderDock.style.setProperty('--segments',chapter.options.length);
+  sliderDock.dataset.stops=chapter.options.length;
+  sliderLabels.replaceChildren(...chapter.options.map(label=>{
+   const element=document.createElement('span');
+   element.textContent=label;
+   return element;
+  }));
+ }
+ if(alpha>.001){
+  const position=chapter.value-chapter.first;
+  sliderDock.style.setProperty('--selection',position);
+  [...sliderLabels.children].forEach((label,i)=>label.style.setProperty('--selected',1-clamp(Math.abs(position-i))));
+ }
+ setStyle(sliderDock,'opacity',alpha);
+ setStyle(sliderDock,'visibility',alpha>.001?'visible':'hidden');
+ sliderDock.style.transform=reduced?'translateX(-50%)':`translate(-50%,${(1-alpha)*9}px)`;
+ sliderDock.inert=alpha<.85;
+}
 // Physical travel, with a short acceleration ramp and a longer deceleration ramp.
 function introTravel(x){x=clamp(x);const a=.09,b=.32,n=1-(a+b)*.5;
  if(x<a)return (x*.5-a*Math.sin(Math.PI*x/a)/(2*Math.PI))/n;
@@ -125,7 +282,7 @@ function introTravel(x){x=clamp(x);const a=.09,b=.32,n=1-(a+b)*.5;
  return (x-a*.5)/n;
 }
 let presentationY=scrollY, presentationVelocity=0, lastMotionTime=0;
-function scrollMoment(){const max=Math.max(1,$('track').offsetHeight-stage.offsetHeight),p=clamp(presentationY/max)*total;let n=0;while(n<stops.length-1&&p>=stops[n+1])n++;if(n===scenes.length-1)return [n-1,1,1];const raw=clamp((p-stops[n]-holds[n])/moves[n]);return [n,ease(raw),raw]}
+function scrollMoment(){const max=Math.max(1,$('track').offsetHeight-stage.offsetHeight),p=clamp(presentationY/max)*total;let n=0;while(n<stops.length-1&&p>=stops[n+1])n++;if(n===chapters.length-1)return [n-1,1,1];const raw=clamp((p-stops[n]-holds[n])/moves[n]);return [n,ease(raw),raw]}
 // Local refraction follows projected CAD silhouette, without framebuffer readback.
 const glassVertices=[[146.8,-8.012,-6.35],[146.838,-9.012,-6.35],[146.838,-7.012,-6.35],[147.375,-16.812,-2.512],[147.412,-17.35,-2.85],[148.088,-27.075,-2.675],[148.1,-27.25,3.2],[149.538,-47.938,-6.35],[149.612,-48.925,-6.35],[149.738,-49.925,-6.35],[149.925,-50.9,-6.35],[150.2,-51.862,-6.35],[150.55,-52.8,-6.35],[150.975,-53.712,-6.35],[151.462,-54.575,-6.35],[151.7,50.488,-6.35],[151.812,51.475,-6.35],[152.012,-55.412,-6.35],[152.012,52.462,-6.35],[152.3,53.425,-6.35],[152.638,-56.2,-6.35],[152.65,54.362,-6.35],[153.062,55.262,-6.35],[153.312,-56.925,-6.35],[153.562,56.138,-6.35],[154.05,-57.6,-6.35],[154.112,56.962,-6.35],[154.75,57.738,-6.35],[154.838,-58.225,-6.35],[155.425,58.475,-6.35],[155.675,-58.775,-6.35],[156.162,59.15,-6.35],[156.55,-59.262,-6.35],[156.95,59.762,-6.35],[157.45,-59.675,-6.35],[157.788,60.312,-6.35],[158.4,-60.012,-6.35],[158.662,60.8,-6.35],[159.362,-60.288,-6.35],[159.575,61.212,-6.35],[160.338,-60.475,-6.35],[160.512,61.55,-6.35],[161.338,-60.612,-6.35],[161.475,61.812,-6.35],[178.212,-62.688,-6.35],[178.475,65.938,-6.35],[178.475,65.938,1.25],[179.2,-62.788,-6.35],[179.412,66.1,1.25],[179.462,66.1,-6.35],[179.662,66.125,1.312],[180.125,66.162,1.575],[180.2,-62.825,-6.35],[180.438,66.188,2.075],[180.462,66.188,-6.35],[181.2,-62.775,-6.35],[182.188,-62.65,-6.35],[183.175,-62.45,-6.35],[224.212,68.175,-6.35],[225.2,68.2,-6.35],[244.212,68.2,-6.35],[245.212,68.138,-6.35],[246.2,68.0,-6.35],[247.175,67.788,-6.35],[303.9,51.862,-6.35],[303.912,-29.85,-6.35],[304.862,51.588,-6.35],[304.875,-29.588,-6.35],[305.8,51.25,-6.35],[305.812,-29.25,-6.35],[306.712,50.838,-6.35],[306.725,-28.825,-6.35],[307.588,50.35,-6.35],[307.6,-28.338,-6.35],[308.425,-27.788,-6.35],[308.425,49.8,-6.35],[309.212,-27.175,-6.35],[309.212,49.188,-6.35],[309.95,-26.5,-6.35],[309.95,48.512,-6.35],[310.625,47.775,-6.35],[310.638,-25.762,-6.35],[311.25,-24.975,-6.35],[311.25,46.988,-6.35],[311.812,-24.15,-6.35],[311.812,46.162,-6.35],[312.3,-23.275,-6.35],[312.3,45.288,-6.35],[312.712,44.388,-6.35],[312.725,-22.375,-6.35],[313.062,-21.438,-6.35],[313.062,43.45,-6.35],[313.338,-20.475,-6.35],[313.338,42.488,-6.35],[313.538,-19.488,-6.35],[313.538,41.5,-6.35],[313.65,-18.5,-6.35],[313.65,40.512,-6.35],[313.7,-17.5,-6.35],[313.7,39.512,-6.35],[146.8,-8.012,6.0],[146.838,-9.012,6.0],[146.838,-7.012,6.0],[147.2,-8.0,6.4],[147.238,-8.988,6.4],[147.238,-7.038,6.4],[147.388,-16.988,4.05],[147.425,-17.525,5.238],[147.438,-17.7,6.0],[147.838,-17.638,6.4],[149.538,-47.938,6.0],[149.612,-48.925,5.775],[149.738,-49.925,5.55],[149.812,-46.025,6.4],[149.925,-50.9,5.338],[150.2,-51.862,5.2],[150.55,-52.8,5.2],[150.975,-53.712,5.2],[151.462,-54.575,5.2],[151.7,50.488,6.0],[151.812,51.475,6.0],[152.012,-55.412,5.2],[152.012,52.462,6.0],[152.1,50.438,6.4],[152.212,51.4,6.4],[152.3,53.425,6.0],[152.4,52.35,6.4],[152.638,-56.2,5.2],[152.65,54.362,6.0],[152.675,53.275,6.4],[153.012,54.188,6.4],[153.062,55.262,6.0],[153.312,-56.925,5.2],[153.412,55.062,6.4],[153.562,56.138,6.0],[153.888,55.912,6.4],[154.05,-57.6,5.2],[154.112,56.962,6.0],[154.425,56.712,6.4],[154.75,57.738,6.0],[154.838,-58.225,5.2],[155.038,57.475,6.4],[155.425,58.475,6.0],[155.675,-58.775,5.2],[155.7,58.175,6.4],[156.162,59.15,6.0],[156.412,58.838,6.4],[156.55,-59.262,5.2],[156.95,59.762,6.0],[157.175,59.425,6.4],[157.45,-59.675,5.2],[157.788,60.312,6.0],[157.975,59.962,6.4],[158.4,-60.012,5.2],[158.662,60.8,6.0],[158.825,60.425,6.4],[159.362,-60.288,5.2],[159.575,61.212,6.0],[159.712,60.838,6.4],[160.338,-60.475,5.2],[160.512,61.55,6.0],[160.612,61.162,6.4],[161.338,-60.612,5.2],[161.475,61.812,6.0],[161.55,61.425,6.4],[178.212,-62.688,5.2],[179.2,-62.788,5.2],[180.2,-62.825,5.2],[180.5,66.188,5.7],[180.775,66.188,6.0],[181.15,65.8,6.4],[181.2,-62.775,5.2],[182.188,-62.65,5.2],[183.175,-62.45,5.2],[224.212,68.175,6.0],[224.25,67.775,6.4],[225.2,68.2,6.0],[225.212,67.8,6.4],[244.212,67.8,6.4],[244.212,68.2,6.0],[245.188,67.738,6.4],[245.212,68.138,6.0],[246.15,67.6,6.4],[246.2,68.0,6.0],[247.088,67.4,6.4],[247.175,67.788,6.0],[303.8,-29.475,6.4],[303.9,51.862,6.0],[303.912,-29.85,6.0],[304.738,-29.212,6.4],[304.75,51.212,6.4],[304.862,51.588,6.0],[304.875,-29.588,6.0],[305.65,-28.888,6.4],[305.662,50.875,6.4],[305.8,51.25,6.0],[305.812,-29.25,6.0],[306.525,-28.475,6.4],[306.55,50.475,6.4],[306.712,50.838,6.0],[306.725,-28.825,6.0],[307.375,-28.012,6.4],[307.388,50.0,6.4],[307.588,50.35,6.0],[307.6,-28.338,6.0],[308.188,-27.475,6.4],[308.2,49.462,6.4],[308.425,-27.788,6.0],[308.425,49.8,6.0],[308.95,-26.888,6.4],[308.962,48.862,6.4],[309.212,-27.175,6.0],[309.212,49.188,6.0],[309.662,-26.225,6.4],[309.675,48.212,6.4],[309.95,-26.5,6.0],[309.95,48.512,6.0],[310.312,-25.512,6.4],[310.325,47.5,6.4],[310.625,47.775,6.0],[310.638,-25.762,6.0],[310.925,-24.75,6.4],[310.925,46.738,6.4],[311.25,-24.975,6.0],[311.25,46.988,6.0],[311.462,-23.95,6.4],[311.475,45.938,6.4],[311.812,-24.15,6.0],[311.812,46.162,6.0],[311.938,-23.112,6.4],[311.95,45.1,6.4],[312.3,-23.275,6.0],[312.3,45.288,6.0],[312.35,-22.238,6.4],[312.35,44.212,6.4],[312.675,-21.325,6.4],[312.688,43.3,6.4],[312.712,44.388,6.0],[312.725,-22.375,6.0],[312.95,-20.4,6.4],[312.95,42.375,6.4],[313.062,-21.438,6.0],[313.062,43.45,6.0],[313.138,-19.45,6.4],[313.138,41.425,6.4],[313.25,-18.475,6.4],[313.25,40.462,6.4],[313.3,-17.5,6.4],[313.3,39.488,6.4],[313.338,-20.475,6.0],[313.338,42.488,6.0],[313.538,-19.488,6.0],[313.538,41.5,6.0],[313.65,-18.5,6.0],[313.65,40.512,6.0],[313.7,-17.5,6.0],[313.7,39.512,6.0],[180.862,-8.0,16.5],[180.775,-6.9,16.5],[180.538,-5.825,16.5],[180.125,-4.788,16.5],[179.575,-3.838,16.5],[178.888,-2.962,16.5],[178.075,-2.212,16.5],[177.162,-1.588,16.5],[176.162,-1.112,16.5],[175.112,-0.788,16.5],[174.012,-0.625,16.5],[172.912,-0.625,16.5],[171.812,-0.788,16.5],[170.762,-1.112,16.5],[169.762,-1.588,16.5],[168.85,-2.212,16.5],[168.038,-2.962,16.5],[167.35,-3.838,16.5],[166.8,-4.788,16.5],[166.388,-5.825,16.5],[166.15,-6.9,16.5],[166.062,-8.0,16.5],[166.15,-9.1,16.5],[166.388,-10.175,16.5],[166.8,-11.212,16.5],[167.35,-12.162,16.5],[168.038,-13.038,16.5],[168.85,-13.788,16.5],[169.762,-14.412,16.5],[170.762,-14.888,16.5],[171.812,-15.212,16.5],[172.912,-15.375,16.5],[174.012,-15.375,16.5],[175.112,-15.212,16.5],[176.162,-14.888,16.5],[177.162,-14.412,16.5],[178.075,-13.788,16.5],[178.888,-13.038,16.5],[179.575,-12.162,16.5],[180.125,-11.212,16.5],[180.538,-10.175,16.5],[180.775,-9.1,16.5],[295.062,34.638,11.075],[295.6,34.812,11.038],[294.438,34.912,11.1],[295.175,35.125,11.0],[294.312,35.25,11.038],[296.075,34.312,10.988],[296.862,34.2,10.875],[296.425,34.788,10.888],[293.012,35.162,11.112],[237.438,50.912,11.1],[237.312,51.25,11.038],[232.725,51.05,11.125],[236.012,51.162,11.112],[236.488,51.412,11.038],[235.038,51.175,11.125],[234.188,51.075,11.138],[234.35,51.425,11.062],[233.775,51.2,11.125],[211.65,47.825,11.062],[213.725,48.05,11.125],[192.65,41.825,11.062],[295.062,-3.362,11.075],[295.6,-3.188,11.038],[296.812,-4.088,10.862],[296.075,-3.688,10.988],[296.862,-3.8,10.875],[165.675,-41.075,10.788],[165.475,-41.288,10.712],[165.562,-40.325,10.912]];
 function glassHull(points){points.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);const chain=p=>{let h=[];for(const v of p){while(h.length>1&&cross(h[h.length-2],h[h.length-1],v)<=0)h.pop();h.push(v)}h.pop();return h};return chain(points).concat(chain(points.reverse()))}
@@ -226,18 +383,64 @@ function flightComposite(raw,w,h,baseY){
  renderRequest('hold');
 }
 
-function update(){scheduled=false;const viewportW=stage.clientWidth,viewportH=stage.clientHeight;let [n,t,raw]=scrollMoment();if(reduced){t=t<.5?0:1;raw=t}const cue=$('scrollcue');const cueOpacity=String(1-smooth(scrollY/70));if(cue.style.opacity!==cueOpacity)cue.style.opacity=cueOpacity;arrivalCue(n,raw,viewportW,viewportH);const storyFrame=[n,raw,innerWidth,innerHeight,devicePixelRatio||1,viewerLive].join('|');if(storyFrame===previousStoryFrame)return;previousStoryFrame=storyFrame;const introOut=n===0,introIn=n===1;
+function update(){scheduled=false;const viewportW=stage.clientWidth,viewportH=stage.clientHeight;let [n,t,raw]=scrollMoment();if(reduced){t=t<.5?0:1;raw=t}arrivalCue(n,raw,viewportW,viewportH);const aIndex=chapters[n].value,bIndex=chapters[n+1].value;const storyFrame=[n,raw,aIndex,bIndex,innerWidth,innerHeight,devicePixelRatio||1,viewerLive].join('|');if(storyFrame===previousStoryFrame)return;previousStoryFrame=storyFrame;const introOut=n===0,introIn=n===1;
 const fixedKey=[innerWidth,innerHeight,devicePixelRatio||1,viewerLive].join('|');
 const fixedNow=introIn&&!reduced&&raw<=.55;
 if(fixedNow&&fixedFlight&&fixedFlight.key===fixedKey){flightComposite(raw,fixedFlight.w,fixedFlight.h,fixedFlight.baseY);return}
-fixedFlight=null;flightWrap.classList.toggle('intro-flight',introIn&&!reduced&&raw<.99);if(introIn&&!reduced)t=ease((raw-.59)/.41);const a=scenes[n],b=scenes[n+1],i=introOut&&raw<1?n:t<.5?n:n+1,s=scenes[i];showCopy(i);const fade=reduced?1:1-.91*Math.sin(Math.PI*t)**4;$('headline').style.opacity=fade;for(const k of ['az','el','space','explode','zoom'])state[k]=mix(a[k],b[k],t);state.focus=mix(a.focus||0,b.focus||0,t);state.xray=a.kind==='sound'?(reduced?1-t:1-ease(raw/.78)):b.kind==='sound'?(introIn?smooth((raw-.72)/.28):smooth((t-.17)/.78)):0;const mobile=innerWidth<701;const isAnnot=x=>['sound','assembly'].includes(x.kind),amount=kind=>(a.kind===kind?1-t:0)+(b.kind===kind?t:0),annot=(isAnnot(a)?1-t:0)+(isAnnot(b)?t:0);const soundToDesk=a.kind==='sound'&&b.kind==='wired',deskBlend=t;state.cacheAcoustic=false;state.desk=soundToDesk?deskBlend:amount('wired')+amount('wireless');state.wireless=amount('wireless');state.unwind=a.kind==='wired'&&b.kind==='wireless'?t:b.kind==='wired'?0:1;state.wireAlpha=b.kind==='wired'?smooth((t-.84)/.16):a.kind==='wired'?1:0;state.stack=mobile?amount('layer'):0;if(mobile){const layerAmount=amount('layer');state.zoom*=mix(mix(.91,1,layerAmount),.84,annot)*mix(1,1.18,state.desk);}// Flight is a reversible, local accent in the introductory transition only.
+fixedFlight=null;flightWrap.classList.toggle('intro-flight',introIn&&!reduced&&raw<.99);if(introIn&&!reduced)t=ease((raw-.59)/.41);const a=sceneAt(aIndex),b=sceneAt(bIndex),i=Math.round(introOut&&raw<1?aIndex:t<.5?aIndex:bIndex),s=scenes[i];
+showCopy(i);
+showSlider(n,t);
+const copyView=t<.5?a:b;
+const copyProgress=isConnection(copyView.first)?0:copyView.t;
+const copyFade=smooth(Math.abs(2*copyProgress-1));
+const fade=reduced?1:1-.91*Math.sin(Math.PI*t)**4;
+for(const k of ['az','el','space','explode','zoom'])state[k]=mix(a[k],b[k],t);
+state.focus=mix(a.focus,b.focus,t);
+state.xray=a.first.kind==='sound'?(reduced?1-t:1-ease(raw/.78)):b.first.kind==='sound'?(introIn?smooth((raw-.72)/.28):smooth((t-.17)/.78)):0;
+const mobile=innerWidth<701;
+const amount=kind=>mix(sceneAmount(a,isKind(kind)),sceneAmount(b,isKind(kind)),t);
+const isAnnot=scene=>scene.kind==='sound'||scene.kind==='assembly',annot=mix(sceneAmount(a,isAnnot),sceneAmount(b,isAnnot),t);
+const soundToDesk=a.first.kind==='sound'&&isConnection(b.first);
+const wired=sceneAmount(a,isKind('wired')),nextWired=sceneAmount(b,isKind('wired'));
+state.cacheAcoustic=false;
+state.desk=amount('wired')+amount('wireless');
+state.wireless=amount('wireless');
+state.unwind=state.desk>0?state.wireless/state.desk:1;
+state.wireAlpha=smooth((t-.84)/.16)*nextWired+(1-smooth(t/.72))*wired;
+state.stack=mobile?amount('layer'):0;
+if(mobile){const layerAmount=amount('layer');state.zoom*=mix(mix(.91,1,layerAmount),.84,annot)*mix(1,1.18,state.desk);}
+// Flight is a reversible, local accent in the introductory transition only.
 // Rotate real geometry, then ease back into the established acoustic camera.
 state.wing=introIn&&!reduced?1-ease((raw-.55)/.42):0;
 state.solo=introIn?1:0;
 if(introIn&&!reduced){const entry=1-ease((raw-.60)/.40);state.az=mix(state.az,-1.12,entry);state.el=mix(state.el,.36,entry);}
 state.flightRoll=state.wing*(mobile?37:48);
-state.light=blend(a.light,b.light,t);state.finish=s.finish;state.materials={};for(const [j,k] of ['case','cap','knob'].entries()){state.materials[k]=[blend(rgb(finishes[a.finish][j]),rgb(finishes[b.finish][j]),t),j===2?1:0,j===2?.39:j===0?.66:.36,j===0?1:j===1?2:0]};state.materials.foam=[rgb('#4c4a45'),0,.96,3];state.materials.gasket=[blend(rgb('#3c443a'),rgb('#b47c4c'),amount('sound')*.95),0,.95,0];envs.forEach((e,k)=>setStyle(e,'opacity',introIn&&!reduced?(k===0?1:0):a.env===b.env?(k===a.env?1:0):a.env<b.env?(k===a.env?1:k===b.env?deskBlend:0):(k===b.env?1:k===a.env?1-deskBlend:0)));
-const ink=blend(rgb(a.dark?'#f0f1e8':'#272c26'),rgb(b.dark?'#f0f1e8':'#272c26'),t);stage.style.setProperty('--ink',hex(ink));stage.style.setProperty('--muted',hex(blend(rgb(a.dark?'#c4d0c4':'#555d50'),rgb(b.dark?'#c4d0c4':'#555d50'),t)));let alpha=(a.layer!==undefined?1-t:0)+(b.layer!==undefined?t:0);if(a.layer!==undefined&&b.layer!==undefined&&a.layer!==b.layer)alpha=fade;legendRoot.style.opacity=viewerLive?alpha*smooth((state.el-1.12)/.40):0;svg.style.opacity=viewerLive?Math.pow(annot,2)*fade*(soundToDesk&&!reduced?1-smooth(raw/.72):1):0;$('shadow').style.opacity=.14*(1-state.explode/100)*(1-state.focus)*(1-state.stack)*(1-state.desk);const end=amount('end'),hero=amount('hero');// Intro: translate the hero and incoming typography by the actual document travel.
+state.light=blend(a.light,b.light,t);
+state.finish=s.finish;
+state.materials={};
+function finishColor(view,j){return blend(rgb(finishes[view.first.finish][j]),rgb(finishes[view.last.finish][j]),view.t)}
+for(const [j,k] of ['case','cap','knob'].entries()){
+ state.materials[k]=[blend(finishColor(a,j),finishColor(b,j),t),j===2?1:0,j===2?.39:j===0?.57:.36,j===0?1:j===1?2:0];
+}
+state.materials.foam=[rgb('#4c4a45'),0,.96,3];
+state.materials.gasket=[blend(rgb('#3c443a'),rgb('#b47c4c'),amount('sound')*.95),0,.95,0];
+// Composite each backdrop in its existing stacking order with its share of the view.
+let covered=0;
+for(let k=0;k<envs.length;k++){
+ const weight=mix(sceneAmount(a,scene=>scene.env===k),sceneAmount(b,scene=>scene.env===k),t);
+ covered+=weight;
+ setStyle(envs[k],'opacity',introIn&&!reduced?(k===0?1:0):weight>0?weight/covered:0);
+}
+state.held=layerTriggers.map((_,half)=>{
+ const held=scene=>scene.layer===3||scene.layer===half+1;
+ return mix(sceneAmount(a,held),sceneAmount(b,held),t);
+});
+const dark=mix(sceneAmount(a,scene=>scene.dark),sceneAmount(b,scene=>scene.dark),t);
+stage.style.setProperty('--ink',hex(blend(rgb('#272c26'),rgb('#f0f1e8'),dark)));
+stage.style.setProperty('--dock-paper',hex(blend(rgb('#e4e2d7'),rgb('#343f3a'),dark)));
+stage.style.setProperty('--muted',hex(blend(rgb('#555d50'),rgb('#c4d0c4'),dark)));
+legendRoot.style.opacity=viewerLive?amount('layer')*copyFade*smooth((state.el-1.12)/.40):0;
+svg.style.opacity=viewerLive?Math.pow(annot,2)*fade*(soundToDesk&&!reduced?1-smooth(raw/.72):1):0;$('shadow').style.opacity=.14*(1-state.explode/100)*(1-state.focus)*(1-state.stack)*(1-state.desk);const end=amount('end'),hero=amount('hero');// Intro: translate the hero and incoming typography by the actual document travel.
 // The next composition enters from below, above the typography in stacking order.
 const statementEl=$('designStatement'),headline=$('headline'),H=viewportH;
 const statementAlpha=introOut?1:introIn?1-smooth((raw-.65)/.21):0;
@@ -252,12 +455,16 @@ const flightStrength=introIn&&!reduced?ease((raw-.15)/.27)*(1-ease((raw-.72)/.25
 const flightCanvas=$('model');
 flightCanvas.classList.remove('flight-lit');
 statementEl.style.visibility=statementAlpha>.001&&(!introOut||raw>.001)?'visible':'hidden';statementEl.setAttribute('aria-hidden',statementAlpha<.5||(introOut&&raw<.65)?'true':'false');
-headline.style.transform=`translate3d(0,${introOut?-introProgress*H:0}px,0)`;
-headline.style.opacity=introOut?1:introIn?smooth((raw-.80)/.20):fade;
+const copyY=copyProgress<.5?-7*(1-copyFade):7*(1-copyFade);
+headline.style.transform=`translate3d(0,${introOut?-introProgress*H:copyY}px,0)`;
+headline.style.opacity=introOut?1:introIn?smooth((raw-.80)/.20):fade*copyFade;
 if(introIn)svg.style.opacity=viewerLive?smooth((raw-.88)/.12):0;
-const open=amount('open');state.directSegment=n>=2?n:null;state.directT=t;state.directW=viewportW;state.directH=viewportH;const frameTop=mix(a.top,b.top,t)+(mobile?3-state.desk*4:0),frameBottom=mix(a.bottom,b.bottom,t)+(mobile?3+open*23+state.desk*8:0);const wrap=$('modelWrap');state.frameTop=mix(frameTop*(1-state.desk)/100,.14,state.wing);state.frameBottom=mix(frameBottom/100,.14,state.wing);state.extraTop=frameTop*state.desk*viewportH/100;wrap.style.top='0%';wrap.style.bottom='0%';wrap.style.left='0%';state.openCrop=mobile?0:open*.37;wrap.style.right='0%';wrap.style.setProperty('--model-end',(100*(1-state.openCrop))+'%');if(introIn&&!reduced){const w=viewportW,h=viewportH;const destination={...state,az:b.az,el:b.el,space:b.space,focus:1,solo:1,wing:0,flightRoll:0,frameTop:(b.top+(mobile?3:0))/100,frameBottom:(b.bottom+(mobile?3:0))/100,extraTop:0};const endY=flightCenterY(destination,w,h),baseY=endY-flightCenterY(state,w,h);modelY=baseY+h*(1-ease(raw/.81));if(fixedNow)fixedFlight={key:fixedKey,w,h,baseY};}
-wrap.style.transform=`translate3d(${-amount('assembly')*(mobile?4:2)}%,${modelY}px,0) rotate(${state.flightRoll}deg)`;stage.classList.toggle('sound-scene',s.kind==='sound');$('soundlegend').style.opacity=mobile&&viewerLive?(introIn?smooth((raw-.88)/.12):Math.pow(amount('sound'),3)*fade):0;wrap.style.setProperty('--edge-fade',state.focus>.5?'clamp(22px,4vw,46px)':'clamp(14px,2.1vw,34px)');topbar.style.opacity=introOut?1:hero+end;topbar.style.visibility=(introOut?raw<1:hero+end>.02)?'visible':'hidden';topbar.style.transform=`translate3d(0,${introOut?-introProgress*H:0}px,0)`;const source=$('sourceflow'),signup=$('signup');// The contribution flow has its own monotonic envelope, not the heading swap fade.
-const sourceAlpha=a.kind==='open'?1-smooth(raw/.68):b.kind==='open'?smooth((raw-.42)/.58):0;setStyle(source,'opacity',sourceAlpha);setStyle(source,'visibility',sourceAlpha>.001?'visible':'hidden');source.inert=sourceAlpha<.9;source.setAttribute('aria-hidden',sourceAlpha<.9?'true':'false');signup.style.opacity=end*fade;signup.style.visibility=end>.05?'visible':'hidden';signup.inert=end<.9;signup.setAttribute('aria-hidden',end<.9?'true':'false');if(open>.8&&typeof loadCommits==='function')loadCommits();const credits=$('credits');credits.style.opacity=end*fade;credits.style.visibility=end>.8?'visible':'hidden';if(fixedNow&&raw<=.15){paintStatement(viewportW,viewportH);cacheOpticPose(state,viewportW,viewportH);}setFlightGlass(state,viewportW,viewportH,flightStrength,modelY,statementAlpha);renderRequest(true);}
+const open=amount('open');state.directSegment=n>=2?n:null;state.directT=t;state.directA=aIndex;state.directB=bIndex;state.directW=viewportW;state.directH=viewportH;const frameTop=mix(a.top,b.top,t)+(mobile?3-state.desk*4:0),frameBottom=mix(a.bottom,b.bottom,t)+(mobile?3+open*23+state.desk*8:0);const wrap=$('modelWrap');state.frameTop=mix(frameTop*(1-state.desk)/100,.14,state.wing);state.frameBottom=mix(frameBottom/100,.14,state.wing);state.extraTop=frameTop*state.desk*viewportH/100;wrap.style.top='0%';wrap.style.bottom='0%';wrap.style.left='0%';wrap.style.right='0%';if(introIn&&!reduced){const w=viewportW,h=viewportH;const destination={...state,az:b.az,el:b.el,space:b.space,focus:1,solo:1,wing:0,flightRoll:0,frameTop:(b.top+(mobile?3:0))/100,frameBottom:(b.bottom+(mobile?3:0))/100,extraTop:0};const endY=flightCenterY(destination,w,h),baseY=endY-flightCenterY(state,w,h);modelY=baseY+h*(1-ease(raw/.81));if(fixedNow)fixedFlight={key:fixedKey,w,h,baseY};}
+wrap.style.transform=`translate3d(0,${modelY}px,0) rotate(${state.flightRoll}deg)`;stage.classList.toggle('sound-scene',s.kind==='sound');
+const assemblyLegend=$('assembly-legend'),assemblyAlpha=mobile&&viewerLive?Math.pow(amount('assembly'),3)*fade:0;
+setStyle(assemblyLegend,'opacity',assemblyAlpha);
+assemblyLegend.setAttribute('aria-hidden',assemblyAlpha<.5?'true':'false');$('soundlegend').style.opacity=mobile&&viewerLive?(introIn?smooth((raw-.88)/.12):Math.pow(amount('sound'),3)*fade):0;wrap.style.setProperty('--edge-fade',state.focus>.5?'clamp(22px,4vw,46px)':'clamp(14px,2.1vw,34px)');topbar.style.opacity=introOut?1:hero+end;topbar.style.visibility=(introOut?raw<1:hero+end>.02)?'visible':'hidden';topbar.style.transform=`translate3d(0,${introOut?-introProgress*H:0}px,0)`;const source=$('sourceflow'),signup=$('signup');// The contribution flow has its own monotonic envelope, not the heading swap fade.
+const sourceAlpha=a.first.kind==='open'?1-smooth(raw/.68):b.first.kind==='open'?smooth((raw-.42)/.58):0;setStyle(source,'opacity',sourceAlpha);setStyle(source,'visibility',sourceAlpha>.001?'visible':'hidden');source.inert=sourceAlpha<.9;source.setAttribute('aria-hidden',sourceAlpha<.9?'true':'false');signup.style.opacity=end*fade;signup.style.visibility=end>.05?'visible':'hidden';signup.inert=end<.9;signup.setAttribute('aria-hidden',end<.9?'true':'false');if(open>.8&&typeof loadCommits==='function')loadCommits();const credits=$('credits');credits.style.opacity=end*fade;credits.style.visibility=end>.8?'visible':'hidden';if(fixedNow&&raw<=.15){paintStatement(viewportW,viewportH);cacheOpticPose(state,viewportW,viewportH);}setFlightGlass(state,viewportW,viewportH,flightStrength,modelY,statementAlpha);renderRequest(true);}
 // Time-based critically damped presentation spring. Native scroll remains authoritative;
 // no intercepted wheel or touch events, no artificial double momentum on trackpads.
 // Exact integration avoids frame-rate-dependent oscillation, even in the CPU renderer.
@@ -274,8 +481,9 @@ function motionFrame(now){
   if(next!==presentationY)presentationVelocity=0;
   if(Math.abs(target-presentationY)<.35&&Math.abs(presentationVelocity)<3){presentationY=target;presentationVelocity=0;}
  }
+ const variantsMoving=advanceVariants(now);
  update();
- if(!reduced&&(presentationY!==target||presentationVelocity!==0||scrollY!==target))schedule();else lastMotionTime=0;
+ if(!reduced&&(variantsMoving||presentationY!==target||presentationVelocity!==0||scrollY!==target))schedule();else lastMotionTime=0;
 }
 function schedule(){if(!scheduled){scheduled=true;requestAnimationFrame(motionFrame)}}
 window.addEventListener('scroll',schedule,{passive:true});
@@ -283,6 +491,27 @@ window.addEventListener('resize',()=>{presentationY=scrollY;presentationVelocity
 window.addEventListener('pageshow',()=>{presentationY=scrollY;presentationVelocity=0;lastMotionTime=0;schedule()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){presentationY=scrollY;presentationVelocity=0;lastMotionTime=0;schedule()}});
 update();schedule();
+
+// Only nudge visitors who stay on the opening frame for ten seconds.
+const scrollCue=$('scrollcue');
+let scrollCueTimer;
+function postponeScrollCue(){
+ clearTimeout(scrollCueTimer);
+ scrollCue.classList.remove('is-visible');
+ if(document.hidden||scrollY>2||!stage.classList.contains('presented'))return;
+ scrollCueTimer=setTimeout(()=>{
+  if(!document.hidden&&scrollY<=2)scrollCue.classList.add('is-visible');
+ },10000);
+}
+const cuePresentation=new MutationObserver(()=>{
+ if(!stage.classList.contains('presented'))return;
+ cuePresentation.disconnect();
+ postponeScrollCue();
+});
+cuePresentation.observe(stage,{attributes:true,attributeFilter:['class']});
+window.addEventListener('scroll',postponeScrollCue,{passive:true});
+window.addEventListener('pageshow',postponeScrollCue);
+document.addEventListener('visibilitychange',postponeScrollCue);
 
 // Magnetic settling: native scrolling remains in control throughout the gesture.
 // Only after input/momentum becomes quiet, pull toward a nearby composition.
@@ -292,6 +521,6 @@ function anchors(){const max=scrollMax();return [0,...window.cyphericoScrollStop
 function settle(){if(!armed||touch||settling||document.hidden)return;const y=scrollY;const target=anchors().reduce((a,b)=>Math.abs(a-y)<=Math.abs(b-y)?a:b);const delta=target-y,dist=Math.abs(delta),travel=Math.abs(gestureDelta)>Math.abs(y-origin)?gestureDelta:y-origin;if(Math.abs(travel)>85&&Math.sign(delta)!==Math.sign(travel)){armed=false;return}if(dist<7||dist>Math.min(innerHeight*.78,690)){armed=false;return}armed=false;settling=true;const start=performance.now(),duration=clamp(440+dist*.48,460,760);function step(now){const t=clamp((now-start)/duration),e=ease(t);const next=Math.round(y+delta*e);if(next!==scrollY)window.scrollTo({top:next,behavior:"instant"});if(t<1)raf=requestAnimationFrame(step);else{raf=0;settling=false}}raf=requestAnimationFrame(step)}
 function wait(){clearTimeout(timer);if(armed&&!touch&&!settling)timer=setTimeout(settle,245)}
 function input(delta=0){const now=performance.now();if(!armed||now-lastInput>300){origin=scrollY;gestureDelta=0}gestureDelta+=delta;cancel();armed=true;lastInput=now;wait()}
-window.addEventListener('wheel',e=>{if(!e.ctrlKey)input(e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1))},{passive:true});window.addEventListener('touchstart',()=>{cancel();origin=scrollY;gestureDelta=0;armed=true;touch=true},{passive:true});window.addEventListener('touchend',()=>{touch=false;wait()},{passive:true});window.addEventListener('touchcancel',()=>{touch=false;armed=false;cancel()},{passive:true});window.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,button,a')||e.altKey||e.metaKey||e.ctrlKey)return;if(['ArrowUp','ArrowDown','PageUp','PageDown',' ','Home','End'].includes(e.key)){if(e.key==='Home'||e.key==='End'){armed=false;cancel()}else input((e.key==='ArrowUp'||e.key==='PageUp'||(e.key===' '&&e.shiftKey))?-100:100)} });window.addEventListener('scroll',()=>{if(!settling)wait()},{passive:true});window.addEventListener('resize',()=>{armed=false;cancel()});document.addEventListener('visibilitychange',()=>{armed=false;cancel()});})();
+window.addEventListener('wheel',e=>{if(!e.ctrlKey)input(e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1))},{passive:true});sliderDock.addEventListener('pointerdown',()=>{cancel();armed=false});window.addEventListener('touchstart',e=>{cancel();if(sliderDock.contains(e.target)){armed=false;return}origin=scrollY;gestureDelta=0;armed=true;touch=true},{passive:true});window.addEventListener('touchend',()=>{touch=false;wait()},{passive:true});window.addEventListener('touchcancel',()=>{touch=false;armed=false;cancel()},{passive:true});window.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,button,a')||e.altKey||e.metaKey||e.ctrlKey)return;if(['ArrowUp','ArrowDown','PageUp','PageDown',' ','Home','End'].includes(e.key)){if(e.key==='Home'||e.key==='End'){armed=false;cancel()}else input((e.key==='ArrowUp'||e.key==='PageUp'||(e.key===' '&&e.shiftKey))?-100:100)} });window.addEventListener('scroll',()=>{if(!settling)wait()},{passive:true});window.addEventListener('resize',()=>{armed=false;cancel()});document.addEventListener('visibilitychange',()=>{armed=false;cancel()});})();
 
 window.cyphericoMotion=()=>({position:presentationY,target:scrollY,velocity:presentationVelocity});
