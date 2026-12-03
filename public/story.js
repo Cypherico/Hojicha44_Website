@@ -3,20 +3,20 @@ const state={az:-.4,el:.72,space:36,explode:0,zoom:1.14,spin:false,focus:0,stack
 const rgbCache=new Map(),rgb=h=>{if(!rgbCache.has(h))rgbCache.set(h,[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255));return rgbCache.get(h)},mix=(a,b,t)=>a+(b-a)*t,clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x)},blend=(a,b,t)=>a.map((x,i)=>mix(x,b[i],t)),hex=a=>'#'+a.map(x=>Math.round(clamp(x)*255).toString(16).padStart(2,'0')).join('');
 const finishes={cream:['#a8a9a2','#e1dccf','#d3d6d5'],dark:['#363e3b','#555c56','#b6aa87'],sage:['#70846d','#d1ddc2','#a7b39a'],tea:['#9a7660','#e9d8bc','#bd9d72']};
 const scenes=[
-{kind:'hero',eyebrow:'Open by design.',title:'Hojicha44',sub:'Gasket-mounted. Tuned for sound.',env:0,az:-.40,el:.56,space:34,zoom:1.16,explode:0,finish:'cream',light:[1.02,1.01,.98],top:38,bottom:12},
+{kind:'hero',eyebrow:'open source design',title:'Hojicha44',sub:'sound-focused gasket mount',env:0,az:-.40,el:.56,space:34,zoom:1.16,explode:0,finish:'cream',light:[1.02,1.01,.98],top:38,bottom:12},
 {kind:'statement',eyebrow:'',title:'',sub:'',env:0,az:-.40,el:.56,space:34,zoom:1.16,explode:0,finish:'cream',light:[1.02,1.01,.98],top:38,bottom:12},
-{kind:'sound',eyebrow:'Acoustics',title:'Gasket mount.',sub:'Unlike a rigid tray mount, Poron pads cradle the plate tabs between the case halves, isolating the assembly from the enclosure. Designed for a cloud-like typing feel and a deeper, thocky sound signature.',env:8,az:.11,el:.31,space:24,zoom:1.04,focus:1,explode:0,finish:'cream',light:[1,1.01,1],top:31,bottom:8},
-{kind:'wired',eyebrow:'Connectivity',title:'Wired.',sub:'USB-C to host. TRRS service link between halves.',env:7,az:-.18,el:.91,space:23,zoom:.89,explode:0,finish:'cream',light:[1.02,1.01,.99],top:24,bottom:4},
-{kind:'wireless',eyebrow:'Connectivity',title:'Or wireless.',sub:'Bluetooth. No cables.',env:7,az:-.13,el:.93,space:108,zoom:.82,explode:0,finish:'cream',light:[1.02,1.01,.99],top:24,bottom:4},
+{kind:'sound',eyebrow:'Acoustics',title:'Gasket mount.',sub:'Unlike a rigid tray mount, Poron pads cradle the plate tabs between the case halves, helping isolate the assembly from the enclosure. Designed for a cloud-like typing feel and a deeper, thocky sound signature.',env:8,az:.11,el:.31,space:24,zoom:1.04,focus:1,explode:0,finish:'cream',light:[1,1.01,1],top:31,bottom:8},
+{kind:'wired',eyebrow:'Connectivity',title:'Wired.',sub:'USB-C to host, with TRRS service link between halves',env:7,az:-.18,el:.91,space:23,zoom:.89,explode:0,finish:'cream',light:[1.02,1.01,.99],top:24,bottom:4},
+{kind:'wireless',eyebrow:'Connectivity',title:'Or wireless.',sub:'Bluetooth with no cables',env:7,az:-.13,el:.93,space:108,zoom:.82,explode:0,finish:'cream',light:[1.02,1.01,.99],top:24,bottom:4},
 {kind:'layer',eyebrow:'Layer 0 · Base',title:'QWERTY',sub:'',env:1,az:0,el:1.565,space:28,zoom:1.04,explode:0,finish:'cream',layer:0,light:[1,1.01,1],top:26,bottom:9},
 {kind:'layer',eyebrow:'Layer 1 · Hold L1',title:'Numbers & symbols',sub:'',env:1,az:0,el:1.565,space:28,zoom:1.04,explode:0,finish:'cream',layer:1,light:[1,1.01,1],top:26,bottom:9},
 {kind:'layer',eyebrow:'Layer 2 · Hold L2',title:'Navigation',sub:'',env:1,az:0,el:1.565,space:28,zoom:1.04,explode:0,finish:'cream',layer:2,light:[1,1.01,1],top:26,bottom:9},
 {kind:'layer',eyebrow:'Layer 3 · Hold L1 + L2',title:'Adjust',sub:'',env:1,az:0,el:1.565,space:28,zoom:1.04,explode:0,finish:'cream',layer:3,light:[1,1.01,1],top:26,bottom:9},
-{kind:'assembly',eyebrow:'',title:'Inside',sub:'',env:2,az:0,el:.31,space:22,zoom:.94,explode:100,finish:'cream',light:[.96,1.02,1.02],top:24,bottom:6},
+{kind:'assembly',eyebrow:'',title:'Internals',sub:'',env:2,az:0,el:.31,space:22,zoom:.94,explode:100,finish:'cream',light:[.96,1.02,1.02],top:24,bottom:6},
 {kind:'finish',eyebrow:'Planned colours',title:'Graphite.',sub:'',env:3,az:.30,el:.62,space:26,zoom:1.26,explode:0,finish:'dark',light:[.88,1.01,1.06],dark:true,top:25,bottom:8},
 {kind:'finish',eyebrow:'Planned colours',title:'Sage.',sub:'',env:4,az:-.36,el:.81,space:42,zoom:1.24,explode:0,finish:'sage',light:[1.02,1.05,.95],top:25,bottom:8},
 {kind:'finish',eyebrow:'Planned colours',title:'Hojicha.',sub:'',env:5,az:.12,el:.52,space:30,zoom:1.30,explode:0,finish:'tea',light:[1.12,1,.87],top:25,bottom:8},
-{kind:'open',eyebrow:'Open source',title:'Make it yours.',sub:'One shared specification. Generated layout, plate, case and ZMK keymap. Modify the parameters, rebuild the parts, and share your improvements.',env:2,az:.18,el:1.17,space:38,zoom:1.13,explode:0,finish:'cream',light:[1,1.02,1],top:34,bottom:14},
+{kind:'open',eyebrow:'Open source',title:'Make it yours.',sub:'One shared specification for the layout, plate, case, and ZMK keymap. Modify the parameters, rebuild the parts, and share your improvements!',env:2,az:.18,el:1.17,space:38,zoom:1.13,explode:0,finish:'cream',light:[1,1.02,1],top:34,bottom:14},
 {kind:'end',eyebrow:'Hojicha44',title:'Coming soon.',sub:'',env:6,az:-.28,el:.75,space:30,zoom:1.00,explode:0,finish:'cream',light:[.94,.98,.92],dark:true,top:32,bottom:37}
 ];
 layers.push({code:'L3 · Adjust',l:['·','Boot','Reset','BT clr',...Array(18).fill('·')],r:Array(22).fill('·')});
