@@ -83,19 +83,43 @@
 @media(max-height:450px) and (min-width:701px){.stage.end .topbar{padding-top:12px}}
 @media(max-width:700px){.logo{height:clamp(32px,7.5svh,66px)}}
 
-/* V2.28 — editorial typography aligned with the outlined Noto Serif wordmark.
-   Local font stacks only: no external font request or new animation workload. */
-:root{--display-face:"Noto Serif",Georgia,"Times New Roman",serif;--ui-face:"Helvetica Neue",Arial,sans-serif}
+@font-face{
+ font-family:"Nimbus Sans";
+ src:url("assets/fonts/NimbusSans-Regular.otf") format("opentype");
+ font-style:normal;
+ font-weight:400;
+ font-display:swap;
+}
+@font-face{
+ font-family:"Switzer";
+ src:url("assets/fonts/Switzer-Variable.woff2") format("woff2");
+ font-style:normal;
+ font-weight:100 900;
+ font-display:swap;
+}
+@font-face{
+ font-family:"IBM Plex Mono";
+ src:url("assets/fonts/ibm-plex-mono-400-normal.woff2") format("woff2");
+ font-style:normal;
+ font-weight:400;
+ font-display:swap;
+}
+:root{
+ --display-face:"Nimbus Sans","Helvetica Neue",Arial,sans-serif;
+ --ui-face:"Switzer","Nimbus Sans","Helvetica Neue",Arial,sans-serif;
+ --mono-face:"IBM Plex Mono",ui-monospace,SFMono-Regular,Consolas,monospace;
+}
 html,body{font-family:var(--ui-face)}
 .headline h1,.headline h2{font-family:var(--display-face);font-weight:400;letter-spacing:-.045em;line-height:1.01}
 .headline.hero h1{letter-spacing:-.047em;font-size:clamp(70px,11.8vw,178px)}
-.headline .eyebrow.mono{font-family:var(--ui-face);font-weight:500;letter-spacing:.15em}
+.headline .eyebrow.mono{font-family:var(--mono-face);font-weight:400;letter-spacing:.15em}
 .headline.hero .eyebrow.mono{letter-spacing:.19em}
 .headline .sub{letter-spacing:0}
 @media(min-width:701px) and (min-height:591px){.headline.hero .sub{margin-top:20px}}
-.design-statement h2{font-family:var(--ui-face);letter-spacing:-.045em}
+.design-statement h2{font-family:var(--display-face);letter-spacing:-.045em}
 .design-statement .statement-sound{font-family:var(--display-face);letter-spacing:-.045em}
-.email-row button{font-family:var(--ui-face)}
+.email-row button,.soundlegend,.callouts text,.sectionnote,.sourceflow{font-family:var(--ui-face)}
+.mono,.graph-label,.branchgraph span,.recent .recent-title,.recent code{font-family:var(--mono-face)}
 @media(max-width:700px){
  .headline.hero h1{font-size:clamp(51px,13.8vw,104px);letter-spacing:-.045em}
  .headline.layer h1{font-size:clamp(29px,8.1vw,58px)}

@@ -5,7 +5,7 @@ V2.28 builds on V2.27 with serif display headings, refined tracking, and harmoni
 ## Deploy
 
 1. Extract this ZIP. Create a separate GitHub repository (private if desired) and commit the entire extracted folder, including `api`, `lib`, `db`, `public`, `package.json`, and `vercel.json`. Do not commit credentials. `public` is the website output, not the project root for Vercel.
-2. Import that repository at https://vercel.com/new. Use framework preset Other, project root the extracted repository root, output directory `public` (configured in `vercel.json`), and the default dependency install. There is no frontend build command. Deploy; until the database is configured, signups return an error, not a fake success.
+2. Import that repository at https://vercel.com/new. Use framework preset Other, project root the extracted repository root, output directory `public` (configured in `vercel.json`), and the default dependency install. The build command downloads the Switzer webfont. Deploy; until the database is configured, signups return an error, not a fake success.
 3. In the Vercel dashboard, install/connect Neon via https://vercel.com/marketplace/neon and select this project and production environment. Choose a nearby region if available. Confirm `DATABASE_URL` is present in project Settings > Environment Variables. If connecting manually, paste the Neon connection string as `DATABASE_URL` (server-side only). Never put it in public JavaScript or GitHub. Use a separate database/branch for previews if enabling preview signups.
 4. Open the Neon SQL Editor for the production database, paste and execute `db/schema.sql`. This is a one-time schema initialization. Do not skip it.
 5. Redeploy the Vercel project to activate the environment variable. Open your deployed site, scroll to Coming soon, and submit an email you control. Verify it appears in Neon Tables > subscribers, or run `SELECT email, created_at FROM public.subscribers ORDER BY created_at DESC;` in the SQL editor. Submit it twice; only one row should exist. Delete the test address when finished.
@@ -25,3 +25,8 @@ Use the authenticated Neon dashboard to view the table; use its table/SQL editor
 ## V2.27 deployment note
 
 The supplied V2.26 ZIP did not contain the earlier self-contained signup hotfix or an Analytics script. V2.27 restores that hotfix and includes the standard Vercel HTML Analytics route `/_vercel/insights/script.js`. If your live project uses a unique Analytics path, keep that exact path instead. No database migration is required. If your live backend already works, you may leave it untouched and apply only the three new SVG assets and branding edits to `public/index.html`.
+
+### Website fonts
+
+Nimbus Sans and IBM Plex Mono are included in `public/assets/fonts/`.
+Vercel runs `sh scripts/bundle-fonts.sh` to download Switzer directly from [Fontshare](https://www.fontshare.com/fonts/switzer) and serve it with the site. The font stays out of Git. Run the same command from the repository root to bundle Switzer for a local preview. Without the file, body copy falls back to Nimbus Sans.

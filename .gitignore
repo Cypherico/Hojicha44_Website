@@ -4,3 +4,6 @@
 .vercel
 node_modules
 .DS_Store
+
+# Switzer is self-hosted locally under the Fontshare license.
+/public/assets/fonts/Switzer-*
