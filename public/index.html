@@ -110,23 +110,57 @@
  --mono-face:"IBM Plex Mono",ui-monospace,SFMono-Regular,Consolas,monospace;
 }
 html,body{font-family:var(--ui-face)}
-.headline h1,.headline h2{font-family:var(--display-face);font-weight:400;letter-spacing:-.045em;line-height:1.01}
-.headline.hero h1{letter-spacing:-.047em;font-size:clamp(70px,11.8vw,178px)}
-.headline .eyebrow.mono{font-family:var(--mono-face);font-weight:400;letter-spacing:.15em}
-.headline.hero .eyebrow.mono{letter-spacing:.19em}
-.headline .sub{letter-spacing:0}
-@media(min-width:701px) and (min-height:591px){.headline.hero .sub{margin-top:20px}}
+.stage{
+ --page-gutter:clamp(22px,6vw,96px);
+ --eyebrow-gap:clamp(10px,1.8svh,22px);
+ --description-gap:clamp(10px,1.7svh,20px);
+ --logo-top:clamp(10px,2.1svh,24px);
+ --logo-height:clamp(24px,5.8svh,58px);
+ --logo-clearance:calc(var(--logo-top) + var(--logo-height) + 12px);
+ --headline-top:max(var(--logo-clearance),11svh);
+}
+.stage .topbar,.stage.end .topbar{padding-top:var(--logo-top)}
+.stage .logo{height:var(--logo-height)}
+.headline{left:var(--page-gutter);right:var(--page-gutter);top:var(--headline-top)}
+.headline h1,.headline h2{font-family:var(--display-face);font-weight:400;letter-spacing:-.045em;line-height:1.01;text-wrap:balance}
+.headline.hero{top:clamp(78px,15svh,164px)}
+.headline.hero h1{letter-spacing:-.047em;font-size:clamp(51px,min(12vw,19svh),178px)}
+.headline .eyebrow.mono{font-family:var(--mono-face);font-weight:400;letter-spacing:.15em;margin-bottom:var(--eyebrow-gap)}
+.headline.hero .eyebrow.mono{letter-spacing:.19em;margin-bottom:clamp(26px,3.6svh,42px)}
+.headline .sub{margin-top:var(--description-gap);letter-spacing:0;text-wrap:pretty}
+.headline.hero .sub{margin-top:clamp(14px,2svh,24px)}
+.headline.wired,.headline.wireless,.sound-scene .headline{top:max(var(--logo-clearance),9svh)}
+.headline.end{top:clamp(58px,13svh,140px)}
 .design-statement h2{font-family:var(--display-face);letter-spacing:-.045em}
-.design-statement .statement-sound{font-family:var(--display-face);letter-spacing:-.045em}
+.design-statement .statement-sound{font-family:var(--display-face);letter-spacing:-.045em;margin-top:.23em}
 .email-row button,.soundlegend,.callouts text,.sectionnote,.sourceflow{font-family:var(--ui-face)}
 .mono,.graph-label,.branchgraph span,.recent .recent-title,.recent code{font-family:var(--mono-face)}
+.signup{bottom:max(12%,62px)}
+.signup>p{text-wrap:balance}
+@media(min-width:701px){
+ .sourceflow{right:var(--page-gutter);width:min(330px,28vw)}
+ .headline.open .sub{max-width:min(660px,76vw)}
+}
 @media(max-width:700px){
- .headline.hero h1{font-size:clamp(51px,13.8vw,104px);letter-spacing:-.045em}
+ .headline.hero h1{font-size:clamp(44px,min(13.8vw,18svh),104px)}
  .headline.layer h1{font-size:clamp(29px,8.1vw,58px)}
  .headline.end h1{font-size:clamp(43px,10.4vw,74px)}
  .design-statement h2{letter-spacing:-.038em}
+ .sourceflow,.soundlegend{left:var(--page-gutter);right:var(--page-gutter)}
+ .soundlegend{gap:8px 12px}
+ .headline .sub{padding-inline:0}
 }
-@media(max-height:590px) and (min-width:701px){.headline.hero h1{font-size:14vh}.headline.end h1{font-size:13vh}}
+@media(max-height:590px){
+ .stage{--eyebrow-gap:7px;--description-gap:7px;--headline-top:max(var(--logo-clearance),10svh)}
+ .headline.hero{top:clamp(53px,13svh,78px)}
+ .headline.hero .eyebrow.mono{margin-bottom:18px}
+ .headline.hero .sub{margin-top:9px}
+ .headline:not(.hero) h1{font-size:clamp(30px,10svh,58px)}
+ .headline.end h1{font-size:clamp(35px,12svh,72px)}
+}
+@media(max-height:590px) and (min-width:701px){
+ .headline.hero h1{font-size:clamp(46px,14svh,84px)}
+}
 </style><link rel="icon" type="image/svg+xml" href="assets/cypherico-symbol.svg"><script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments);};</script><script defer src="/_vercel/insights/script.js"></script></head><body><main class="experience" id="top"><div class="stage" id="stage"><div class="world" aria-hidden="true"><div class="env paper"></div><div class="env layout"></div><div class="env blueprint"></div><div class="env graphite"></div><div class="env sage"></div><div class="env tea"></div><div class="env end"></div><div class="env desk"></div><div class="env acoustic"></div></div><div class="grain"></div><div class="arrival-wash" id="arrivalWash" aria-hidden="true"></div><header class="topbar"><a class="logo" href="#top" aria-label="Cypherico home"><img class="logo-light" src="assets/cypherico-logo.svg" width="210" height="166" alt="" draggable="false"><img class="logo-dark" src="assets/cypherico-logo-reversed.svg" width="210" height="166" alt="" draggable="false"></a></header><div class="headline hero" id="headline"><div class="eyebrow mono" id="eyebrow">open source design</div><h1 id="title">Hojicha44</h1><p class="sub" id="subtitle">sound-focused gasket mount</p></div><div class="design-statement" id="designStatement" aria-hidden="true"><h2><span>An open‑source, gasket‑mounted,</span><span class="statement-layout">low‑profile split keyboard.</span><span class="statement-sound">Designed around acoustics.</span></h2></div><div class="flight-glass" id="flightGlass" aria-hidden="true"><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <filter id="glassSoft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3.6"/></filter>
 <mask id="glassReveal" maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%" style="mask-type:luminance"><rect width="100%" height="100%" fill="black"/><path id="glassRevealShape" fill="white" stroke="white" stroke-linejoin="round" filter="url(#glassSoft)"/></mask>
