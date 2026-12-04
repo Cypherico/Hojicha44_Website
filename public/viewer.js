@@ -32,7 +32,7 @@ for(const [half,mat,offset,kind,v,f,count,nv] of PCB_TRACES)groups.push({half,ma
 const cableRings=40,cableSides=12,cableMeshes=[];
 for(let j=0;j<2;j++){const nv=cableRings*cableSides+2,ix=[];for(let i=0;i<cableRings-1;i++)for(let k=0;k<cableSides;k++){const a=i*cableSides+k,b=i*cableSides+(k+1)%cableSides,c=a+cableSides,d=b+cableSides;ix.push(a,b,c,b,d,c)}for(let k=0;k<cableSides;k++){ix.push(nv-2,(k+1)%cableSides,k);ix.push(nv-1,(cableRings-1)*cableSides+k,(cableRings-1)*cableSides+(k+1)%cableSides)}const g={half:0,mat:'cable_rubber',offset:0,kind:'cable',dynamic:true,v:new Uint8Array(nv*12),f:new Uint8Array(new Uint32Array(ix).buffer),count:ix.length,nv,ao:new Uint8Array(nv*2).fill(255)};cableMeshes.push(g);groups.push(g)}
 function cableItems(s){const alpha=s.wireAlpha||0,u=s.unwind||0;if(alpha<.003||u>.995)return [];const xyz=(h,x,y,z)=>[...poseXY(s,h,x,y),z],vadd=(a,b,k=1)=>a.map((x,i)=>x+b[i]*k),sub=(a,b)=>a.map((x,i)=>x-b[i]),norm=a=>{let l=Math.hypot(...a)||1;return a.map(x=>x/l)},lerp3=(a,b,t)=>a.map((x,i)=>mix(x,b[i],t)),bez=(a,b,c,d,t)=>a.map((x,i)=>(1-t)**3*x+3*(1-t)**2*t*b[i]+3*(1-t)*t*t*c[i]+t**3*d[i]);
-const L=xyz(0,134.55,-22,2.50),R=xyz(1,156.95,-22,2.50),ld=norm(sub(xyz(0,145,-22,2.50),L)),rd=norm(sub(xyz(1,146,-22,2.50),R)),U=xyz(0,118,49.95,5.3),ud=norm(sub(xyz(0,118,60,5.3),U));
+const L=xyz(0,134.55,-22,2.50),R=xyz(1,184.95,-22,2.50),ld=norm(sub(xyz(0,145,-22,2.50),L)),rd=norm(sub(xyz(1,174,-22,2.50),R)),U=xyz(0,118,49.95,5.3),ud=norm(sub(xyz(0,118,60,5.3),U));
 const le=vadd(L,ld,11),re=vadd(R,rd,11),ue=vadd(U,ud,11),host=[-390,111,-4.5];
 const trrs=t=>t<.20?lerp3(L,le,t/.20):t>.80?lerp3(re,R,(t-.80)/.20):bez(le,vadd(le,ld,8),vadd(re,rd,8),re,(t-.20)/.60);
 const usb=t=>t<.08?lerp3(U,ue,t/.08):bez(ue,vadd(ue,ud,44),[14,116,-4.5],host,(t-.08)/.92);
@@ -98,14 +98,14 @@ if(material>=1.&&material<=3.){
  if(abs(det)>1e-8)n=normalize(abs(det)*n-sign(det)*(dFdx(height)*r1+dFdy(height)*r2));
 }
 float surfaceRough=clamp(rough+(tex.g-.5)*(material==1.?.17:.10),.12,.98);vec3 key=normalize(vec3(-.44,-.385,.811)),fill=normalize(vec3(.55,.60,.58)),rim=normalize(vec3(.8,-.12,.42));
-vec2 vis=mix(visibility,vec2(1.),unbake*.88);float ao=mix(1.,vis.x,.92),direct=mix(1.,vis.y,.68);if(cover>.5){vec2 uv=(Q.xy-vec2(-30.+169.*halfIndex,-78.))/vec2(184.,156.);float shadow=texture(caseLightMap,clamp(uv,0.,1.)).r;direct*=1.-shadow*.70*smoothstep(5.8,6.38,Q.z)*(1.-unbake);}
+vec2 vis=mix(visibility,vec2(1.),unbake*.88);float ao=mix(1.,vis.x,.92),direct=mix(1.,vis.y,.68);if(cover>.5){vec2 uv=(Q.xy-vec2(-30.+188.*halfIndex,-78.))/vec2(190.,156.);float shadow=texture(caseLightMap,clamp(uv,0.,1.)).r;direct*=1.-shadow*.70*smoothstep(5.8,6.38,Q.z)*(1.-unbake);}
 vec3 albedo=linear(color);float nv=max(dot(n,v),0.);float k=max(dot(n,key),0.),f=max(dot(n,fill),0.),r=max(dot(n,rim),0.);
 // The mipmapped finish already carries tonal grain at the correct scale.
 albedo*=1.+(tex.g-.5)*(material==1.?.13:material==2.?.027:.045);
 vec3 refl=reflect(-v,n);float sm=.12+surfaceRough*.35;
 float primary=softbox(refl,key,.88-surfaceRough*.12,sm),secondary=softbox(refl,fill,.91-surfaceRough*.10,sm),strip=softbox(refl,rim,.96-surfaceRough*.08,sm*.75);
 vec3 env=vec3(.105,.115,.12)+vec3(1.25,1.13,1.01)*primary+vec3(.48,.58,.68)*secondary+vec3(.72,.79,.83)*strip;
-env*=.68+.32*smoothstep(-.6,.7,refl.z);if(material==4.){float brush=abs(sin(atan(Q.y+8.,Q.x-(halfIndex<.5?117.97:173.47))*6.));env+=vec3(.50)*pow(max(n.z,0.),8.)*(.72+.28*brush);}
+env*=.68+.32*smoothstep(-.6,.7,refl.z);if(material==4.){float brush=abs(sin(atan(Q.y+8.,Q.x-(halfIndex<.5?117.97:201.47))*6.));env+=vec3(.50)*pow(max(n.z,0.),8.)*(.72+.28*brush);}
 vec3 F0=mix(vec3(.042),albedo,metal);float fres=pow(1.-nv,5.);vec3 F=F0+(1.-F0)*fres;
 vec3 irradiance=vec3(.20,.21,.23)*ao+vec3(1.05,.99,.89)*k*direct+vec3(.16,.20,.24)*f*ao+vec3(.27,.33,.38)*r*ao;
 irradiance+=held*vec3(.12,.065,.022)*(.45+.55*k)*ao;

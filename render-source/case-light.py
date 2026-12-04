@@ -4,7 +4,7 @@ from scipy.spatial import ConvexHull,cKDTree
 from PIL import Image,ImageDraw,ImageFilter
 D=json.load(open('/tmp/cy-v2-batches.json'));O=json.load(open('/tmp/cy-v2-objects.json'));W,H=384,320;data=[]
 for h in (0,1):
- x0=-30+169*h;y0=-78;groups=[]
+ x0=-30+188*h;y0=-78;groups=[]
  for mat in ('cap','knob','nano_mask','metal','power_frame'):
   batches=[d for d in D if d[0]==h and d[1]==mat and (mat!='metal' or d[2]==5)]
   if not batches:continue
@@ -26,7 +26,7 @@ for h in (0,1):
    if len(xy)<3:continue
    try:xy=xy[ConvexHull(xy).vertices]
    except Exception:continue
-   dr.polygon([((x-x0)*W/184,(y-y0)*H/156) for x,y in xy],fill=255)
+   dr.polygon([((x-x0)*W/190,(y-y0)*H/156) for x,y in xy],fill=255)
   acc+=np.asarray(im,dtype=np.float32)/255/24
  im=Image.fromarray(np.uint8(np.clip(acc*255,0,255))).filter(ImageFilter.GaussianBlur(1.7));data.append(base64.b64encode(np.asarray(im).tobytes()).decode());im.save(f'/tmp/case-shadow-{h}.png')
 open('case-light.js','w').write('const CASE_LIGHT='+json.dumps(data,separators=(',',':'))+';\n')
